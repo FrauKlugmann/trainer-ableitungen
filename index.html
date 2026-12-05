@@ -17,7 +17,7 @@ body{margin:0;min-height:100vh;color:var(--text);font-family:var(--font);font-si
   background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/34px 34px,radial-gradient(700px 380px at 90% -5%,rgba(255,120,190,.40) 0%,transparent 60%),radial-gradient(600px 360px at 5% 105%,rgba(80,200,220,.22) 0%,transparent 60%),linear-gradient(180deg,var(--nacht1) 0%,var(--nacht2) 55%,var(--nacht3) 100%);background-attachment:fixed;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 28px}
 #himmel{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.wrap{zoom:.67;position:relative;z-index:1;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .schule{font-size:.75rem;letter-spacing:.14em;color:var(--leise)}
 h1{margin:2px 0 0;font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.1}
@@ -87,7 +87,7 @@ input[type=text]{font:inherit;border:2px solid var(--glasrand);background:rgba(0
 .card{position:relative;background:var(--karte);color:var(--tinte);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .frage{font-size:1.3rem;font-weight:700;margin:0}
 .fig{display:flex;justify-content:center}
-.fig svg{width:100%;max-width:460px;height:auto}
+.fig svg{width:100%;max-width:310px;max-height:42vh;height:auto}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .opts button{font:inherit;cursor:pointer;padding:14px 10px;font-size:1.1rem;font-weight:700;border:2.5px solid #1b2559;border-radius:14px;background:#fff;color:#1b2559;box-shadow:0 4px 0 #1b2559;touch-action:manipulation}
 .opts button:disabled{cursor:default}
@@ -167,7 +167,7 @@ body{background:radial-gradient(900px 420px at 80% 100%,rgba(255,150,120,.38),tr
 .tasten button{font:inherit;font-size:1.15rem;font-weight:700;padding:9px 0;border:2px solid #1b2559;border-radius:10px;background:#eef0f7;color:#1b2559;cursor:pointer;touch-action:manipulation}
 .tasten button:active{background:#d7dcee}
 sup.bx{font-size:.72em}sup.bx .fr{font-size:.85em;vertical-align:baseline}
-.opts button svg{max-width:100%;height:auto;display:block;margin:auto}
+.opts button svg{max-width:100%;max-height:16vh;height:auto;display:block;margin:auto}
 .frage .fx-name{white-space:nowrap}
 </style>
 </head><body>
