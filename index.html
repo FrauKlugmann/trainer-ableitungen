@@ -217,7 +217,11 @@ const LEVELS=[
     {id:"2a",nr:"2-1",name:"Begriffe am Graphen",gen:g2a},
     {id:"2b",nr:"2-2",name:"Funktion des Anstiegs",gen:g2b},
     {id:"2c",nr:"2-3",name:"Ganzrational ableiten",gen:g2c},
-    {id:"2d",nr:"2-4",name:"Potenzen ableiten",gen:g2d}]}];
+    {id:"2d",nr:"2-4",name:"Potenzen ableiten",gen:g2d}]},
+  {nr:3,name:"Extrempunkte berechnen",spiele:[
+    {id:"3a",nr:"3-1",name:"Hoch- oder Tiefpunkt?",gen:g3a},
+    {id:"3b",nr:"3-2",name:"Schritt für Schritt",gen:g3b},
+    {id:"3c",nr:"3-3",name:"Mit CAS und Sachzusammenhang",gen:g3c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -492,6 +496,87 @@ function g2d(lv,idx){const typ=(idx||0)%5;let A;
   const ex=`Umschreiben: f(x) = ${A.um} → f′(x) = ${termHTML(T1)}${zweite?` → f″(x) = ${termHTML(Z)}`:""}`;
   return termAufgabe(`Gegeben ist f(x) = ${A.show}. Bilde ${name}.`,null,name,x=>evalT(Z,x),`${name} = ${termHTML(Z)}`,ex,true);
 }
+
+
+/* ================= Aufgaben: Extrempunkte berechnen (Level 3) ================= */
+const XEs="x<sub>E</sub>";
+const ARTEN=["Hochpunkt","Tiefpunkt","keine Aussage"];
+const artVon=d=>Math.abs(d)<1e-9?"keine Aussage":d<0?"Hochpunkt":"Tiefpunkt";
+/* kubische Funktion mit ganzzahligen Extrempunkten: f′(x) = 3a(x − p)(x − q) */
+function kub(lv){let p,q;do{p=rnd(-3,2);q=p+2*rnd(1,3);}while(q>4);
+  const a=lv===0?1:lv===1?pick([1,-1]):pick([1,-1,2,-2]),c=rnd(-5,5);
+  const co=[a,-1.5*a*(p+q),3*a*p*q,c],f=x=>evalP(co,x),d1=[3*a,-3*a*(p+q),3*a*p*q],d2=[6*a,-3*a*(p+q)];
+  const pt=[p,q].map(x=>({x,y:f(x),dd:evalP(d2,x)}));
+  return{co,f,d1,d2,p,q,a,pt,H:pt.find(t=>t.dd<0),T:pt.find(t=>t.dd>0)};}
+/* biquadratisch: ±(x⁴ − 2b²x²) + c */
+function biq(lv){const b=pick([1,2]),s=pick([1,-1]),c=rnd(-3,4),co=[s,0,-2*s*b*b,0,c],d1=[4*s,0,-4*s*b*b,0],d2=[12*s,0,-4*s*b*b];
+  const pt=[-b,0,b].map(x=>({x,y:evalP(co,x),dd:evalP(d2,x)}));return{co,d1,d2,b,s,pt};}
+function kubWeg(K){const{a,p,q,d1,d2}=K;
+  return `f′(x) = ${poly(d1)} ; f″(x) = ${poly(d2)}. Notwendige Bedingung: ${poly(d1)} = 0 | : ${m_(3*a)} → ${poly([1,-(p+q),p*q])} = 0 → ${pqWeg(-(p+q),p*q)} → x₁ = ${m_(p)} ; x₂ = ${m_(q)}. Hinreichende Bedingung: `+
+    K.pt.map(t=>`f″(${m_(t.x)}) = ${m_(t.dd)} ${t.dd<0?"&lt; 0 → Hochpunkt":"&gt; 0 → Tiefpunkt"}`).join(" ; ")+`. Funktionswerte: `+K.pt.map(t=>`f(${m_(t.x)}) = ${m_(t.y)}`).join(" ; ")+".";}
+function punktForm(n){return `<div class="termzeile" style="gap:8px"><span class="nl">${n}(</span><input class="fx" inputmode="decimal" autocomplete="off"><span class="nl">|</span><input class="fx" inputmode="decimal" autocomplete="off"><span class="nl">)</span></div>`;}
+function punktAufgabe(q,n,x,y,ex,tol){return{q,svg:null,form:punktForm(n)+`<p class="klein" style="font-size:.95rem;color:#444;margin:0">Komma oder Punkt</p>`,
+  check:v=>[Math.abs(zahl(v[0])-x)<=(tol||0)+1e-9,Math.abs(zahl(v[1])-y)<=(tol||0)+1e-9],loes:`${n}(${m_(x)} | ${m_(y)})`,ex,kat:q};}
+const fsk=(g,y0,y1)=>{const K=ksys(-2,2,y0,y1,26,{labels:false,klein:true});return K.fertig(K.kurve(g,FB.d,3.5));};
+
+/* 3-1 Hoch- oder Tiefpunkt? */
+function g3a(lv,idx){const typ=[0,1,2,0,3,1,4,0,5,1][(idx||0)%10];
+  if(typ===0){const d=pick([-12,-6,-5,-3,-2,-0.5,0,0.5,2,3,4,8,12]),x=rnd(-4,4);
+    return mc(`Es ist f′(${m_(x)}) = 0 und f″(${m_(x)}) = ${m_(d)}. Was liegt an der Stelle x = ${m_(x)} vor?`,null,artVon(d),ARTEN,
+      d===0?`f″ = 0 → keine Aussage: Es kann ein Hochpunkt, ein Tiefpunkt oder gar kein Extrempunkt sein (x³ und x⁴).`:`f″(${m_(x)}) ${d<0?"&lt;":"&gt;"} 0 → ${artVon(d)}. f′ ${d<0?"fällt":"steigt"} dort durch 0.`);}
+  if(typ===1){const K=kub(lv),t=pick(K.pt);
+    if(lv===0||Math.random()<.5)return num(`f(x) = ${poly(K.co)} hat bei x = ${m_(t.x)} eine mögliche Extremstelle. Berechne f″(${m_(t.x)}).`,t.dd,"",`f′(x) = ${poly(K.d1)} → f″(x) = ${poly(K.d2)} → f″(${m_(t.x)}) = ${m_(t.dd)} → ${artVon(t.dd)}.`);
+    return mc(`f(x) = ${poly(K.co)}. Was liegt an der Stelle x = ${m_(t.x)} vor?`,null,artVon(t.dd),ARTEN,`f′(${m_(t.x)}) = 0. f″(x) = ${poly(K.d2)} → f″(${m_(t.x)}) = ${m_(t.dd)} → ${artVon(t.dd)}.`);}
+  if(typ===2){const art=pick([0,1,2]);
+    const g=[x=>-1.6*x,x=>1.6*x,x=>pick([1,-1])*x*x][art],ok=["Hochpunkt","Tiefpunkt","kein Extrempunkt"][art];
+    return mc(`Der Graph zeigt f′ (rot) rund um die Stelle x = 0 mit f′(0) = 0. Was hat f bei x = 0?`,fsk(g,-3,3),ok,["Hochpunkt","Tiefpunkt","kein Extrempunkt"],
+      art===0?"f′ fällt durch 0: vorher f′ &gt; 0 (f steigt), danach f′ &lt; 0 (f fällt) → Hochpunkt.":art===1?"f′ steigt durch 0: vorher f′ &lt; 0 (f fällt), danach f′ &gt; 0 (f steigt) → Tiefpunkt.":"f′ berührt die x-Achse nur und wechselt das Vorzeichen nicht. Das Monotonieverhalten von f ändert sich nicht → kein Extrempunkt.");}
+  if(typ===3){const S=[["f′(x) = 0 ist die notwendige Bedingung für eine Extremstelle.","stimmt"],["f′(x) = 0 reicht aus: Dann liegt immer ein Extrempunkt vor.","stimmt nicht"],
+    ["An einer Extremstelle ändert sich das Monotonieverhalten.","stimmt"],["Ist f″(x<sub>E</sub>) = 0, dann gibt es dort sicher keinen Extrempunkt.","stimmt nicht"],
+    ["f″ ist der Anstieg von f′.","stimmt"],["An einem Hochpunkt fällt f vorher und steigt danach.","stimmt nicht"],["Bei f(x) = x³ ist f′(0) = 0, aber x = 0 ist keine Extremstelle.","stimmt"]];
+    const s=pick(S);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+      "Notwendig: f′(x) = 0. Hinreichend: f′(x<sub>E</sub>) = 0 und f″(x<sub>E</sub>) ≠ 0. An Extremstellen ändert sich das Monotonieverhalten (Hochpunkt: steigt → fällt). f″ = 0 → keine Aussage (x³ kein, x⁴ Tiefpunkt).");}
+  if(typ===4){const ok="f′(x<sub>E</sub>) = 0 und f″(x<sub>E</sub>) ≠ 0";
+    return mc(`Wann liegt an der Stelle ${XEs} sicher ein Extrempunkt vor?`,null,ok,["f′(x<sub>E</sub>) = 0","f(x<sub>E</sub>) = 0 und f′(x<sub>E</sub>) ≠ 0","f″(x<sub>E</sub>) = 0"],
+      "f′(x<sub>E</sub>) = 0 allein reicht nicht (Falle x³). Erst zusammen mit f″(x<sub>E</sub>) ≠ 0 ist es sicher.");}
+  const B=biq(lv),t=pick(B.pt);
+  return mc(`f(x) = ${poly(B.co)} hat bei x = ${m_(t.x)} eine mögliche Extremstelle. Was liegt dort vor?`,null,artVon(t.dd),ARTEN,
+    `f′(x) = ${poly(B.d1)} ; f″(x) = ${poly(B.d2)} → f″(${m_(t.x)}) = ${m_(t.dd)} → ${artVon(t.dd)}.`);}
+
+/* 3-2 Schritt für Schritt */
+function g3b(lv,idx){const typ=lv===0?[0,1,2,0,1,2,1,2,0,1][(idx||0)%10]:[0,1,2,3,1,2,4,1,2,3][(idx||0)%10];
+  if(typ===0){const K=kub(lv);return nullAufgabe(`Berechne die möglichen Extremstellen von f(x) = ${poly(K.co)} (notwendige Bedingung).`,[K.p,K.q],
+      `f′(x) = ${poly(K.d1)} = 0 | : ${m_(3*K.a)} → ${poly([1,-(K.p+K.q),K.p*K.q])} = 0 → ${pqWeg(-(K.p+K.q),K.p*K.q)} → x₁ = ${m_(K.p)} ; x₂ = ${m_(K.q)}.`);}
+  if(typ===1||typ===2){const K=kub(lv),P=typ===1?K.H:K.T,n=typ===1?"H":"T";
+    return punktAufgabe(`Berechne den ${typ===1?"Hochpunkt":"Tiefpunkt"} von f(x) = ${poly(K.co)}.`,n,P.x,P.y,kubWeg(K)+` → ${n}(${m_(P.x)} | ${m_(P.y)}).`);}
+  if(typ===3){const B=biq(lv),hp=B.pt.filter(t=>t.dd<0),tp=B.pt.filter(t=>t.dd>0),einzeln=hp.length===1?hp[0]:tp[0],n=hp.length===1?"H":"T";
+    return punktAufgabe(`f(x) = ${poly(B.co)} hat genau einen ${n==="H"?"Hochpunkt":"Tiefpunkt"}. Berechne ihn.`,n,einzeln.x,einzeln.y,
+      `f′(x) = ${poly(B.d1)} = ${m_(4*B.s)}x · (x² − ${B.b*B.b}) = 0 → x = 0 oder x = ±${B.b}. f″(x) = ${poly(B.d2)}: `+B.pt.map(t=>`f″(${m_(t.x)}) = ${m_(t.dd)}`).join(" ; ")+` → ${n}(${m_(einzeln.x)} | ${m_(einzeln.y)}).`);}
+  const K=kub(lv),t=pick(K.pt);
+  return num(`f(x) = ${poly(K.co)} hat bei x = ${m_(t.x)} einen Extrempunkt. Welche y-Koordinate hat er?`,t.y,"",`In f einsetzen (nicht in f′ oder f″!): f(${m_(t.x)}) = ${m_(t.y)}.`);}
+
+/* 3-3 Mit CAS und im Sachzusammenhang */
+const CASK=[[1,0,-4,2],[1,-1,-3,1],[1,1,-4,1],[-1,0,5,1],[1,-2,-2,3],[0.5,0,-3,1],[1,0,-5,4]];
+function casEx(co){const d=[3*co[0],2*co[1],co[2]],D=d[1]*d[1]-4*d[0]*d[2],r=[(-d[1]-Math.sqrt(D))/(2*d[0]),(-d[1]+Math.sqrt(D))/(2*d[0])].sort((a,b)=>a-b);
+  return r.map(x=>({x,y:evalP(co,x),dd:6*co[0]*x+2*co[1]}));}
+const r2=x=>Math.round(x*100)/100;
+function g3c(lv,idx){const typ=[0,1,2,3,0,4,1,2,0,3][(idx||0)%10];
+  if(typ===0){const co=pick(CASK),P=casEx(co),t=pick(P),art=artVon(t.dd),welche=Math.random()<.5?"x":"y";
+    const o=num(`Berechne mit dem CAS den ${art} von f(x) = ${poly(co)}. Gib die ${welche}-Koordinate an (2 Nachkommastellen).`,r2(welche==="x"?t.x:t.y),"",
+      `solve(${casTxt([3*co[0],2*co[1],co[2]])}=0,x) → ${P.map(p=>"x ≈ "+m_(r2(p.x))).join(" ; ")}. f″(x) = ${poly([6*co[0],2*co[1]])}: ${P.map(p=>`f″(${m_(r2(p.x))}) ${p.dd<0?"&lt;":"&gt;"} 0 → ${artVon(p.dd)}`).join(" ; ")}. ${art}: (${m_(r2(t.x))} | ${m_(r2(t.y))}).`);o.tol=0.011;return o;}
+  /* Sachaufgaben: h(x) = −a x³ + 3ak x² + c → Hochpunkt bei 2k mit Wert 4ak³ + c */
+  if(typ===1){const[a,k]=pick([[0.25,2],[0.5,1],[0.5,2],[0.25,1]]),c=rnd(1,6),xm=2*k,hm=4*a*k**3+c,frage=Math.random()<.5;
+    const q=`Eine Bergetappe hat das Höhenprofil h(x) = ${poly([-a,3*a*k,0,c])} (x in km, h in 100 m, 0 ≤ x ≤ ${2*xm-1}). ${frage?"Nach wie vielen Kilometern ist der höchste Punkt erreicht?":"Wie hoch liegt der höchste Punkt (in m)?"}`;
+    return num(q,frage?xm:100*hm,frage?"km":"m",`h′(x) = ${poly([-3*a,6*a*k,0])} = 0 → x = 0 oder x = ${xm}. h″(x) = ${poly([-6*a,6*a*k])} → h″(${xm}) = ${m_(-6*a*xm+6*a*k)} &lt; 0 → Hochpunkt. h(${xm}) = ${m_(hm)} → ${m_(100*hm)} m Höhe nach ${xm} km.`);}
+  if(typ===2){const[a,k]=pick([[0.1,3],[0.2,2],[0.1,4],[0.2,3]]),c=rnd(1,3),tm=2*k,hm=rund(4*a*k**3+c),frage=Math.random()<.5;
+    const q=`🦊 Die Drohne des Fuchses fliegt auf der Höhe h(t) = ${poly([-a,3*a*k,0,c])} (t in s, h in m). ${frage?"Nach wie vielen Sekunden ist sie am höchsten?":"Wie hoch fliegt sie höchstens?"}`;
+    return num(q,frage?tm:hm,frage?"s":"m",`h′(t) = ${poly([-3*a,6*a*k,0]).replace(/x/g,"t")} = 0 → t = 0 oder t = ${tm}. h″(${tm}) = ${m_(-6*a*tm+6*a*k)} &lt; 0 → Hochpunkt. h(${tm}) = ${m_(hm)} m.`);}
+  if(typ===3){const[p,q]=pick([[2,6],[1,5],[3,7],[2,8]]),a=-0.25,c=rnd(0,4),co=[a,-1.5*a*(p+q),3*a*p*q,c],tmin=evalP(co,p),frage=Math.random()<.5;
+    const qq=`Die Temperatur an der Hütte ist T(t) = ${poly(co).replace(/x/g,"t")} (t in Stunden nach 6 Uhr, T in °C). ${frage?"Um wie viel Uhr ist es am kältesten?":"Wie kalt ist es höchstens (Tiefstwert in °C)?"}`;
+    return num(qq,frage?6+p:tmin,frage?"Uhr":"°C",`T′(t) = ${poly([3*a,-3*a*(p+q),3*a*p*q]).replace(/x/g,"t")} = 0 → t = ${p} oder t = ${q}. T″(${p}) = ${m_(6*a*p-3*a*(p+q))} &gt; 0 → Tiefpunkt: T(${p}) = ${m_(tmin)} °C um ${6+p} Uhr.`);}
+  const k=pick([4,5]),c=rnd(1,5),tm=2*k,fm=rund(4*0.1*k**3+c);
+  return num(`🦊 Die Follower des Fuchses (in 1000) nach t Monaten: F(t) = ${poly([-0.1,0.3*k,0,c]).replace(/x/g,"t")}. Nach wie vielen Monaten hat er die meisten Follower?`,tm,"Monaten",
+    `F′(t) = ${poly([-0.3,0.6*k,0]).replace(/x/g,"t")} = 0 → t = 0 oder t = ${tm}. F″(${tm}) = ${m_(-0.6*tm+0.6*k)} &lt; 0 → Hochpunkt: nach ${tm} Monaten ${m_(fm)} Tausend Follower.`);}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
