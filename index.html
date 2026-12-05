@@ -161,6 +161,7 @@ input[type=text]{font:inherit;border:2px solid var(--glasrand);background:rgba(0
 body{background:radial-gradient(900px 420px at 80% 100%,rgba(255,150,120,.38),transparent 70%),radial-gradient(700px 360px at 10% 95%,rgba(255,190,140,.22),transparent 70%),linear-gradient(180deg,#0a1430 0%,#1d2a55 45%,#4b3b72 75%,#9a5d7a 100%)!important;background-attachment:fixed!important}
 .zurueck{display:inline-block;align-self:flex-start;width:max-content;margin:0 0 10px;color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);border-radius:12px;padding:6px 14px}
 .zurueck:hover{background:rgba(255,255,255,.22)}
+.termzeile .nl{font-weight:800}.termzeile sub,.frage sub,.opt sub{font-size:.7em}
 .termzeile{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.termzeile .tl{font-weight:800;color:#C62828}
 .form input.fx.term{width:min(100%,420px);text-align:left;padding:8px 12px}
 .tasten{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:440px}
@@ -208,7 +209,10 @@ const KEY="trainer-ableitungen-v1", CODE_H=1428710757, RUNDE=10, FEHLER_ERLAUBT=
 const erlaubt=n=>n<=5?1:FEHLER_ERLAUBT; /* kurze Runden (5 Sachaufgaben): nur 1 Fehler */
 const codeHash=t=>{let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return h;};
 const LEVELS=[
-  {nr:1,name:"Nullstellen berechnen",info:"kommt bald"},
+  {nr:1,name:"Nullstellen berechnen",spiele:[
+    {id:"1a",nr:"1-1",name:"Quadratisch ohne CAS",gen:g1a},
+    {id:"1b",nr:"1-2",name:"x ausklammern",gen:g1b},
+    {id:"1c",nr:"1-3",name:"Schnittpunkte und CAS",gen:g1c}]},
   {nr:2,name:"Von den Extrempunkten zur Ableitung",spiele:[
     {id:"2a",nr:"2-1",name:"Begriffe am Graphen",gen:g2a},
     {id:"2b",nr:"2-2",name:"Funktion des Anstiegs",gen:g2b},
@@ -239,6 +243,82 @@ function mc(q,svg,correct,wrongs,ex){const w=[...new Set(wrongs.filter(x=>x!==co
 const num=(q,n,unit,ex,svg)=>({q,svg,num:rund(n),unit,ex});
 function feld(n){let s='<svg viewBox="0 0 204 204" style="max-width:220px">';for(let k=0;k<100;k++){const r=Math.floor(k/10),c=k%10;
   s+=`<rect x="${2+c*20}" y="${2+r*20}" width="20" height="20" fill="${k<n?"#7fb89a":"#fff"}" stroke="#555" stroke-width="1"/>`;}return s+'<rect x="2" y="2" width="200" height="200" fill="none" stroke="#000" stroke-width="2.5"/></svg>';}
+
+
+/* ================= Aufgaben: Nullstellen (Level 1) ================= */
+const SUPZ={2:"²",3:"³",4:"⁴",5:"⁵"};
+function poly(co){ /* Koeffizienten vom höchsten Grad abwärts */
+  const g=co.length-1;let s="";
+  co.forEach((c,i)=>{c=rund(c);if(c===0)return;const p=g-i,neg=c<0,a=Math.abs(c);
+    const xp=p===0?"":p===1?"x":"x"+SUPZ[p];
+    const k=(a===1&&xp)?"":(a===0.5&&xp?"½":dez(a));
+    s+=(s?(neg?" − ":" + "):(neg?"−":""))+k+xp;});
+  return s||"0";}
+const mul=(A,B)=>{const r=Array(A.length+B.length-1).fill(0);A.forEach((a,i)=>B.forEach((b,j)=>r[i+j]+=a*b));return r;};
+const fromRoots=(rs,a)=>rs.reduce((P,r)=>mul(P,[1,-r]),[a]);
+const evalP=(co,x)=>co.reduce((s,c)=>s*x+c,0);
+const XN=i=>`x<sub>${i}</sub>`;
+function nullForm(n){let h='<div class="termzeile" style="gap:14px">';for(let i=1;i<=n;i++)h+=`<span class="nl">${XN(i)} =</span><input class="fx" inputmode="decimal" autocomplete="off">`;return h+"</div>";}
+function nullAufgabe(q,roots,ex,tol){
+  const R=roots.slice().sort((a,b)=>a-b);
+  return{q,svg:null,form:nullForm(R.length)+`<p class="klein" style="font-size:.95rem;color:#444;margin:0">Reihenfolge egal · Komma oder Punkt</p>`,
+    check:v=>{const z=v.map(zahl),rest=R.slice(),r=z.map(x=>{const i=rest.findIndex(y=>Math.abs(x-y)<=(tol||0)+1e-9);if(i<0)return false;rest.splice(i,1);return true;});return r;},
+    loes:R.map((x,i)=>`${XN(i+1)} = ${m_(x)}`).join(" ; "),ex,kat:q};}
+const pqWeg=(p,q)=>{const m=-p/2,D=m*m-q;return `p = ${m_(p)} ; q = ${m_(q)} → x = ${m_(m)} ± √(${m_(m*m)} − (${m_(q)})) = ${m_(m)} ± √${m_(D)}`+(D>=0?` = ${m_(m)} ± ${m_(Math.sqrt(D))}`:"");};
+
+/* 1-1 Quadratische Funktionen ohne CAS */
+function g1a(lv,idx){const typ=lv===0?[0,1,2,0,1,2,2,1,0,2][(idx||0)%10]:lv===1?[0,1,2,2,3,2,1,2,3,2][(idx||0)%10]:[1,2,2,4,3,2,4,2,0,2][(idx||0)%10];
+  if(typ===0){const r=rnd(1,lv===0?9:12),a=lv===0?1:pick([1,2,3,-1]),c=r*r;
+    const q=`Berechne die Nullstellen von f(x) = ${poly([a,0,-a*c])}.`;
+    return nullAufgabe(q,[-r,r],`${poly([a,0,-a*c])} = 0${a!==1?` | : ${m_(a)} → x² − ${c} = 0`:""} | + ${c} → x² = ${c} | √ → x = ±${r}. Beim Wurzelziehen gibt es zwei Lösungen.`);}
+  if(typ===1){let b=rnd(1,9)*(Math.random()<.5?-1:1);const a=lv===0?1:pick([1,2,-1,3]);
+    const q=`Berechne die Nullstellen von f(x) = ${poly([a,a*b,0])}.`;
+    return nullAufgabe(q,[0,-b],`${poly([a,a*b,0])} = 0 | x ausklammern → x · (${poly([a,a*b])}) = 0 | Satz vom Nullprodukt → x = 0 oder ${poly([a,a*b])} = 0 → x = ${m_(-b)}.`);}
+  if(typ===2){let r1=rnd(-6,6),r2=rnd(-6,6);if(r1===r2)r2=r1+rnd(1,4);const a=lv<2?1:pick([1,2,-1,0.5,3]);
+    const co=fromRoots([r1,r2],a),p=-(r1+r2),qq=r1*r2;
+    const q=`Berechne die Nullstellen von f(x) = ${poly(co)}.`;
+    return nullAufgabe(q,[r1,r2],`${a!==1?`${poly(co)} = 0 | : ${m_(a)} → `:""}${poly([1,p,qq])} = 0 → ${pqWeg(p,qq)} → x₁ = ${m_(Math.min(r1,r2))} ; x₂ = ${m_(Math.max(r1,r2))}`);}
+  if(typ===3){const p=pick([2,4,6,-2,-4,-6]),m=-p/2,art=pick([0,1,2]),qq=art===0?m*m-pick([1,4,9]):art===1?m*m:m*m+pick([1,2,5]);
+    const ok=art===0?"2":art===1?"1":"keine";
+    return mc(`Wie viele Nullstellen hat f(x) = ${poly([1,p,qq])}?`,null,ok,["2","1","keine"],`Unter der Wurzel steht (p/2)² − q = ${m_(m*m)} − (${m_(qq)}) = ${m_(m*m-qq)}. ${art===0?"Größer als 0 → 2 Nullstellen.":art===1?"Gleich 0 → 1 Nullstelle.":"Kleiner als 0 → keine Nullstelle."}`);}
+  /* typ 4: Schnittpunkte mit beiden Achsen */
+  let r1=rnd(-5,5),r2=rnd(-5,5);if(r1===r2)r2=r1+2;const co=fromRoots([r1,r2],1),lo=Math.min(r1,r2),hi=Math.max(r1,r2);
+  const ok=`S<sub>x1</sub>(${m_(lo)} | 0) ; S<sub>x2</sub>(${m_(hi)} | 0) ; S<sub>y</sub>(0 | ${m_(co[2])})`;
+  return mc(`Gib alle Schnittpunkte von f(x) = ${poly(co)} mit den Achsen an.`,null,ok,
+    [`S<sub>x1</sub>(0 | ${m_(lo)}) ; S<sub>x2</sub>(0 | ${m_(hi)}) ; S<sub>y</sub>(${m_(co[2])} | 0)`,`S<sub>x1</sub>(${m_(-hi)} | 0) ; S<sub>x2</sub>(${m_(-lo)} | 0) ; S<sub>y</sub>(0 | ${m_(co[2])})`,`S<sub>x1</sub>(${m_(lo)} | 0) ; S<sub>x2</sub>(${m_(hi)} | 0) ; S<sub>y</sub>(0 | ${m_(co[1])})`],
+    `Nullstellen: ${pqWeg(co[1],co[2])} → x = ${m_(lo)} und x = ${m_(hi)}. Schnittpunkt mit der y-Achse: f(0) ist das absolute Glied ${m_(co[2])}.`);}
+
+/* 1-2 Funktionen 3. Grades: x ausklammern */
+function g1b(lv,idx){let r1=rnd(-6,6),r2=rnd(-6,6);if(r1===0)r1=-3;if(r2===0||r2===r1)r2=r1<5?r1+rnd(1,3):r1-2;if(r2===0)r2=4;
+  const dop=lv===2&&(idx||0)%4===3;if(dop)r2=r1;
+  const a=lv===0?1:lv===1?pick([1,-1,2]):pick([2,-2,3,0.5,-1]);
+  const inner=fromRoots([r1,r2],a),co=inner.concat([0]);
+  const q=`Berechne alle Nullstellen von f(x) = ${poly(co)}.`;
+  const kl=a===1?"x":a===-1?"−x":m_(a)+"x";
+  const ex=`${poly(co)} = 0 | ${kl} ausklammern → ${kl} · (${poly(fromRoots([r1,r2],1))}) = 0 | Satz vom Nullprodukt → x = 0 oder ${poly(fromRoots([r1,r2],1))} = 0 → ${pqWeg(-(r1+r2),r1*r2)}`;
+  return nullAufgabe(q,[0,r1,r2],ex);}
+
+/* 1-3 Schnittpunkte und CAS */
+const CASDEZ=[[1,0,-4,2],[1,-2,-5,3],[1,0,-3,1],[0.5,-1,-4,3],[1,-1,-3,1],[1,0,-6,3]];
+function wurzeln(co){const f=x=>evalP(co,x),r=[];let px=-20,py=f(px);for(let k=1;k<=8000;k++){const x=-20+k*0.005,y=f(x);if(py*y<0||y===0){let l=px,h=x;for(let j=0;j<60;j++){const m=(l+h)/2;if(f(l)*f(m)<=0)h=m;else l=m;}r.push((l+h)/2);}px=x;py=y;}return r;}
+const casTxt=co=>poly(co).replace(/−/g,"-").replace(/ /g,"").replace(/²/g,"^2").replace(/³/g,"^3").replace(/⁴/g,"^4").replace(/½/g,"0.5").replace(/,/g,".");
+function g1c(lv,idx){const typ=[0,1,2,3,1,0,4,2,1,3][(idx||0)%10];
+  if(typ===0){const ohne=Math.random()<.5;let co;
+    if(ohne){co=pick([()=>fromRoots([rnd(-5,-1),rnd(1,5)],1),()=>fromRoots([0,rnd(-5,-1),rnd(1,5)],1),()=>[1,0,-rnd(2,9)*1]])();}
+    else{let r;do{r=[rnd(-4,-1),rnd(1,3),rnd(1,5)];}while(r[1]===r[2]);co=fromRoots(r,1);}
+    return mc(`Brauchst du für die Nullstellen von f(x) = ${poly(co)} das CAS?`,null,ohne?"ohne CAS":"mit CAS",["ohne CAS","mit CAS"],
+      ohne?`Ohne CAS: ${co.length===3?"quadratisch → p-q-Formel oder Wurzel ziehen":"keine Zahl ohne x → x ausklammern, dann p-q-Formel"}.`:`Mit CAS: Grad 3 und eine Zahl ohne x (${m_(co[3])}) → x lässt sich nicht ausklammern.`);}
+  if(typ===1){let r;if(lv===2&&Math.random()<.5){const a=rnd(1,3);let b=rnd(1,4);if(b===a)b=a+1;r=[-b,-a,a,b];}else{do{r=[rnd(-5,-1),rnd(-4,4),rnd(1,5)];}while(new Set(r).size<3||r.includes(0));}
+    const co=fromRoots(r,1);
+    return nullAufgabe(`Berechne mit dem CAS alle Nullstellen von f(x) = ${poly(co)}.`,r,`Main ▸ Interaktiv ▸ Weiterführend ▸ solve: solve(${casTxt(co)}=0,x) → {${r.slice().sort((a,b)=>a-b).map(v=>"x="+v).join(",")}}. Eine Zahl ohne x → ohne CAS nicht lösbar.`);}
+  if(typ===2){let r;do{r=[rnd(-5,-1),rnd(1,4),rnd(1,5)];}while(r[1]===r[2]);const a=pick([1,-1,2]),co=fromRoots(r,a),c=co[co.length-1];
+    return num(`An welcher Stelle schneidet der Graph von f(x) = ${poly(co)} die y-Achse? Gib die y-Koordinate von S<sub>y</sub> an.`,c,"",`f(0) ist das absolute Glied (die Zahl ohne x): f(0) = ${m_(c)} → S<sub>y</sub>(0 | ${m_(c)}).`);}
+  if(typ===3){const r=rnd(-6,6)||2,c=rnd(-6,6)||-3;
+    return mc(`Die Funktion f hat die Nullstelle x = ${m_(r)}. Wie heißt der zugehörige Schnittpunkt mit der x-Achse?`,null,`S<sub>x</sub>(${m_(r)} | 0)`,[`S<sub>x</sub>(0 | ${m_(r)})`,`S<sub>y</sub>(${m_(r)} | 0)`,`S<sub>x</sub>(${m_(r)} | ${m_(r)})`],
+      `Die Nullstelle ist der x-Wert. Am Schnittpunkt mit der x-Achse ist die y-Koordinate immer 0: S<sub>x</sub>(${m_(r)} | 0).`);}
+  const co=pick(CASDEZ),w=wurzeln(co),z=pick(w);
+  const welche=z===Math.max(...w)?"die größte":z===Math.min(...w)?"die kleinste":"die mittlere";
+  const o=num(`Berechne mit dem CAS ${welche} Nullstelle von f(x) = ${poly(co)}. Runde auf 2 Nachkommastellen.`,Math.round(z*100)/100,"",`solve(${casTxt(co)}=0,x) → ${w.map(v=>"x≈"+m_(Math.round(v*100)/100)).join(" ; ")}. Gesucht ist ${welche}: ${m_(Math.round(z*100)/100)}.`);o.tol=0.006;return o;}
 
 /* ================= Aufgaben: Ableitungen (Level 2) ================= */
 const zahl=s=>{let t=String(s).replace(/\s/g,"").replace(/−/g,"-");if(/^-?\d+\/\d+$/.test(t)){const[a,b]=t.split("/");return +a/+b;}return parseFloat(t.replace(",","."));};
