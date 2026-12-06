@@ -233,7 +233,11 @@ const LEVELS=[
   {nr:6,name:"Krümmung und Wendepunkte",spiele:[
     {id:"6a",nr:"6-1",name:"Wendepunkte",gen:g6a},
     {id:"6b",nr:"6-2",name:"Krümmung",gen:g6b},
-    {id:"6c",nr:"6-3",name:"Steilste Stelle",gen:g6c}]}];
+    {id:"6c",nr:"6-3",name:"Steilste Stelle",gen:g6c}]},
+  {nr:7,name:"e-Funktion, Produkt- und Kettenregel",spiele:[
+    {id:"7a",nr:"7-1",name:"e-Funktion",gen:g7a},
+    {id:"7b",nr:"7-2",name:"Produktregel",gen:g7b},
+    {id:"7c",nr:"7-3",name:"Kettenregel und Anwendungen",gen:g7c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -372,7 +376,7 @@ function parseTerm(src){
   let i=0;const pk=()=>s[i];
   function expr(){let v=term();while(pk()==="+"||pk()==="-"){const op=s[i++],r=term(),l=v;v=op==="+"?x=>l(x)+r(x):x=>l(x)-r(x);}return v;}
   function term(){let v=fac();for(;;){const c=pk();if(c==="*"||c==="/"){i++;const r=fac(),l=v;v=c==="*"?x=>l(x)*r(x):x=>l(x)/r(x);}
-    else if(c&&/[0-9.x(√∛]/.test(c)){const r=fac(),l=v;v=x=>l(x)*r(x);}else break;}return v;}
+    else if(c&&/[0-9.xe(√∛]/.test(c)){const r=fac(),l=v;v=x=>l(x)*r(x);}else break;}return v;}
   function fac(){if(pk()==="-"){i++;const f=fac();return x=>-f(x);}if(pk()==="+"){i++;return fac();}
     const b=bas();if(pk()==="^"){i++;const e=fac();return x=>Math.pow(b(x),e(x));}return b;}
   function bas(){const c=pk();
@@ -380,6 +384,7 @@ function parseTerm(src){
     if(c==="√"){i++;const a=bas2();return x=>Math.sqrt(a(x));}
     if(c==="∛"){i++;const a=bas2();return x=>Math.cbrt(a(x));}
     if(c==="x"){i++;return x=>x;}
+    if(c==="e"){i++;return()=>Math.E;}
     const m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(m){i+=m[0].length;const n=+m[0];return()=>n;}throw 0;}
   function bas2(){const b=bas();if(pk()==="^"){i++;const e=fac();return x=>Math.pow(b(x),e(x));}return b;}
   if(!s)throw 0;const f=expr();if(i<s.length)throw 0;return f;}
@@ -387,7 +392,7 @@ function gleich(src,soll,pos){
   let f;try{f=parseTerm(src);}catch(e){return false;}
   const xs=pos?[0.37,0.81,1.29,2.17,3.43]:[-2.31,-1.13,0.37,1.29,2.71];
   return xs.every(x=>{const a=f(x),b=soll(x);return isFinite(a)&&Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b));});}
-const TASTEN=["x","^","²","³","√","(",")","/","·","−","+","⌫"];
+const TASTEN=["x","e","^","²","³","√","(",")","/","·","−","+","⌫"];
 const tasten=()=>`<div class="tasten">${TASTEN.map(t=>`<button type="button" data-ins="${t}">${t}</button>`).join("")}</div>`;
 function termAufgabe(q,svg,name,soll,loes,ex,pos){
   return{q,svg,form:`<div class="termzeile"><span class="tl">${name} =</span><input class="fx term" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>${tasten()}`,
@@ -901,6 +906,114 @@ function g6c(lv,idx){const typ=[0,1,5,3,2,4,0,6,1,7][(idx||0)%10];
     return num(`🦊 Die erste Abfahrt einer Achterbahn hat das Profil b(x) = ${poly(co)} (0 ≤ x ≤ ${2*T}; x und b(x) in m). Wie groß ist der Neigungswinkel an der steilsten Stelle (ganze Grad)?`,w,"°",
       `b″(x) = ${poly([6*a,-6*a*T])} = 0 → x = ${T} · b′(${T}) = ${m_(-m)} → tan α = ${m_(m)} → α ≈ ${w}°. (Am Anfang und Ende ist b′ = 0.)`);}
   return stimmt6();}
+
+/* ================= Aufgaben: e-Funktion, Produkt- und Kettenregel (Level 7) ================= */
+const EX7=t=>`e<sup>${t}</sup>`;
+const vz7=c=>c<0?" − "+m_(-c):" + "+m_(c);                 /* „ + 3“ / „ − 3“ */
+const kf7=(c,t)=>c===1?t:c===-1?"−"+t:m_(c)+t;             /* Faktor ohne Malpunkt */
+const lin7=(a,b)=>`${kf7(a,"x")}${b?vz7(b):""}`;            /* ax + b */
+const kx7=k=>k===1?"x":k===-1?"−x":m_(k)+"x";               /* Exponent kx */
+const tA7=(q,name,soll,loes,ex,t,pos)=>{const o=termAufgabe(q,null,name,soll,loes,ex,pos);o._t=t;return o;};
+const r27=x=>Math.round(x*100)/100;
+const STIMMT7=[["(e<sup>x</sup>)′ = e<sup>x</sup>","stimmt"],["Der Graph von e<sup>x</sup> hat eine Nullstelle.","stimmt nicht"],["e<sup>x</sup> wird nie 0.","stimmt"],
+  ["(e<sup>x</sup>)′ = x · e<sup>x − 1</sup>","stimmt nicht"],["Der Graph von e<sup>x</sup> ist überall linksgekrümmt.","stimmt"],["(u · v)′ = u′ · v′","stimmt nicht"],
+  ["(u · v)′ = u′ · v + u · v′","stimmt"],["(e<sup>2x</sup>)′ = e<sup>2x</sup>","stimmt nicht"],["(e<sup>kx</sup>)′ = k · e<sup>kx</sup>","stimmt"],
+  ["((3x − 1)<sup>4</sup>)′ = 4 · (3x − 1)<sup>3</sup>","stimmt nicht"],["Bei (x + 2) · e<sup>x</sup> = 0 genügt es, x + 2 = 0 zu lösen.","stimmt"],
+  ["Der Graph von e<sup>x</sup> schneidet die y-Achse bei 1.","stimmt"]];
+const stimmt7=()=>{const s=pick(STIMMT7);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  "(e<sup>x</sup>)′ = e<sup>x</sup> &emsp; e<sup>x</sup> &gt; 0, also nie 0 und keine Nullstelle, S<sub>y</sub>(0 | 1) &emsp; Produktregel: u′ · v + u · v′ &emsp; Kettenregel: äußere Ableitung · innere Ableitung, z. B. (e<sup>kx</sup>)′ = k · e<sup>kx</sup>.");};
+
+/* 7-1 e-Funktion */
+function g7a(lv,idx){const typ=[0,1,2,3,0,4,5,6,3,7][(idx||0)%10];
+  if(typ===0){const a=lv===0?pick([1,2,3,4,5]):pick([2,3,4,5,-2,-3,0.5]),n=pick(lv===0?[2,3]:[2,3,4]),b=lv===0?1:pick([1,2,-1,3]),c=lv===2?rnd(-5,5):0;
+    const ft=`${kf7(a,EX7("x"))}${vz7(b).replace(/ 1$/," ")}${"x"+SUPZ[n]}${c?vz7(c)+"x":""}`.replace(" + x"," + x");
+    const show=`f(x) = ${kf7(a,EX7("x"))} ${b<0?"−":"+"} ${Math.abs(b)===1?"":m_(Math.abs(b))}x${SUPZ[n]}${c?vz7(c)+"x":""}`;
+    const loes=`f′(x) = ${kf7(a,EX7("x"))} ${b<0?"−":"+"} ${m_(Math.abs(b*n))}x${n-1>1?SUPZ[n-1]:""}${c?vz7(c):""}`;
+    return tA7(`Bilde die Ableitung von ${show}.`,"f′(x)",x=>a*Math.exp(x)+b*n*x**(n-1)+c,loes,
+      `(e<sup>x</sup>)′ = e<sup>x</sup>, der Faktor ${m_(a)} bleibt stehen. Für x${SUPZ[n]} gilt die Potenzregel: ${loes}.`,`${a}e^x+${b*n}x^${n-1}+${c}`);}
+  if(typ===1){const a=rnd(1,6)*(lv===0?1:pick([1,-1])),b=rnd(1,4),c=rnd(-6,6);
+    return num(`f(x) = ${kf7(a,EX7("x"))} + ${b===1?"":b}x²${c?vz7(c)+"x":""}. Berechne f′(0).`,a+c,"",
+      `f′(x) = ${kf7(a,EX7("x"))} + ${2*b}x${c?vz7(c):""} → f′(0) = ${m_(a)} · e<sup>0</sup> + 0${c?vz7(c):""} = ${m_(a+c)}, weil e<sup>0</sup> = 1.`);}
+  if(typ===2){const ok="f(x) = e<sup>x</sup>",sv=(f,id)=>miniG(f,-3,2,-2,6,FB.f,{labels:true,w:220,h:170,id});
+    const G=[[x=>Math.exp(x),ok],[x=>Math.exp(-x),"f(x) = e<sup>−x</sup>"],[x=>Math.exp(x)-2,"f(x) = e<sup>x</sup> − 2"],[x=>x*x,"f(x) = x²"]];
+    const k=rnd(0,3),svg=sv(G[k][0],"e7"+idx);
+    return mc("Welcher Term gehört zum Graphen?",svg,G[k][1],G.map(g=>g[1]),
+      "e<sup>x</sup>: S<sub>y</sub>(0 | 1), steigt überall, keine Nullstelle. e<sup>−x</sup> fällt. e<sup>x</sup> − 2 ist um 2 nach unten verschoben und schneidet die x-Achse. x² ist eine Parabel.");}
+  if(typ===3){const b=pick(lv===0?[1,2,3]:[1,2,3,4,-1,-2]),c=rnd(-4,5),n=b+c;
+    return tA7(`Stelle die Gleichung der Tangente an f(x) = ${kf7(b,EX7("x"))}${c?vz7(c):""} im Schnittpunkt mit der y-Achse auf.`,"t(x)",x=>b*x+n,`t(x) = ${lin7(b,n)}`,
+      `P(0 | ${m_(n)}), weil e<sup>0</sup> = 1 &emsp; m = f′(0) = ${m_(b)} &emsp; ${m_(n)} = ${m_(b)} · 0 + n → n = ${m_(n)} → t(x) = ${lin7(b,n)}.`,`${b}x+${n}`);}
+  if(typ===4){
+    if(lv<2){const d=rnd(-5,5);return num(`f(x) = ${EX7("x")} − x${d?vz7(d):""} hat einen Tiefpunkt. Gib seine y-Koordinate an.`,1+d,"",
+      `f′(x) = e<sup>x</sup> − 1 = 0 → e<sup>x</sup> = 1 → x = 0 &emsp; f″(0) = 1 &gt; 0 → Tiefpunkt &emsp; f(0) = 1 − 0${d?vz7(d):""} = ${m_(1+d)}.`);}
+    const k=pick([2,3,4,5,6]),x=r27(Math.log(k)),o=num(`f(x) = ${EX7("x")} − ${k}x. Berechne mit dem CAS die x-Koordinate des Tiefpunkts (2 Nachkommastellen).`,x,"",
+      `f′(x) = e<sup>x</sup> − ${k} = 0 → e<sup>x</sup> = ${k} → solve(e^x=${k},x) → x ≈ ${m_(x)} &emsp; f″(x) = e<sup>x</sup> &gt; 0 → Tiefpunkt.`);o.tol=0.011;return o;}
+  if(typ===5){return mc("Welche Ableitung von f(x) = 3e<sup>x</sup> + x³ ist richtig?",null,"f′(x) = 3e<sup>x</sup> + 3x²",
+      ["f′(x) = 3x · e<sup>x − 1</sup> + 3x²","f′(x) = e<sup>x</sup> + 3x²","f′(x) = 3e<sup>x</sup> + x³"],
+      "(e<sup>x</sup>)′ = e<sup>x</sup> (Kernsatz), der Faktor 3 bleibt. Die Potenzregel gilt nur für x³, nicht für e<sup>x</sup>.");}
+  if(typ===6){const a=pick([0.1,0.2,0.3]),m=a*Math.exp(2),w=Math.round(Math.atan(m)*180/Math.PI);
+    return num(`🦊 Eine Skater-Rampe hat das Profil r(x) = ${m_(a)}${EX7("x")} − ${m_(a)} (0 ≤ x ≤ 2; x und r(x) in m). Wie groß ist der Absprungwinkel am Ende der Rampe (ganze Grad)?`,w,"°",
+      `r′(x) = ${m_(a)}e<sup>x</sup> → r′(2) = ${m_(a)}e² ≈ ${m_(r27(m))} &emsp; tan α = ${m_(r27(m))} → α ≈ ${w}°.`);}
+  return stimmt7();}
+
+/* 7-2 Produktregel */
+function g7b(lv,idx){const typ=[0,2,1,3,4,0,5,6,3,7][(idx||0)%10];
+  if(typ===0){const a=lv===0?rnd(1,5):rnd(-5,5),k=lv===2?pick([1,2,3]):1;
+    const u=lin7(k,a),d=lin7(k,a+k);
+    return tA7(`Bilde die Ableitung von f(x) = (${u}) · ${EX7("x")}.`,"f′(x)",x=>(k*x+a+k)*Math.exp(x),`f′(x) = (${d}) · ${EX7("x")}`,
+      `u = ${u}, v = e<sup>x</sup> → u′ = ${m_(k)}, v′ = e<sup>x</sup> → f′(x) = ${m_(k)} · e<sup>x</sup> + (${u}) · e<sup>x</sup> = (${d}) · e<sup>x</sup>.`,`(${k}x+${a+k})e^x`);}
+  if(typ===1){const n=pick(lv===0?[2]:[2,3]),c=lv===0?1:pick([1,2,-1]);
+    const loes=n===2?`f′(x) = (${kf7(c,"x²")} + ${m_(2*c).replace("-","−")}x) · ${EX7("x")}`:`f′(x) = (${kf7(c,"x³")} + ${m_(3*c)}x²) · ${EX7("x")}`;
+    return tA7(`Bilde die Ableitung von f(x) = ${kf7(c,"x"+SUPZ[n])} · ${EX7("x")}.`,"f′(x)",x=>c*(n*x**(n-1)+x**n)*Math.exp(x),loes.replace("+ −","− "),
+      `Produktregel: u = ${kf7(c,"x"+SUPZ[n])}, v = e<sup>x</sup> → u′ = ${m_(c*n)}x${n>2?"²":""}, v′ = e<sup>x</sup> → u′ · v + u · v′, dann e<sup>x</sup> ausklammern.`,`${c}*(${n}x^${n-1}+x^${n})e^x`);}
+  if(typ===2){const a=rnd(-5,5);
+    return num(`f(x) = (x${a?vz7(a):""}) · ${EX7("x")}. Berechne f′(0).`,1+a,"",
+      `f′(x) = 1 · e<sup>x</sup> + (x${a?vz7(a):""}) · e<sup>x</sup> = (x${vz7(a+1)}) · e<sup>x</sup> → f′(0) = ${m_(1+a)} · e<sup>0</sup> = ${m_(1+a)}.`);}
+  if(typ===3){const a=lv===0?rnd(1,4):rnd(-3,5);
+    return num(`f(x) = (x${a?vz7(-a):""}) · ${EX7("x")} hat einen Tiefpunkt. Gib seine x-Koordinate an.`,a-1,"",
+      `f′(x) = 1 · e<sup>x</sup> + (x${a?vz7(-a):""}) · e<sup>x</sup> = (x${a-1?vz7(-(a-1)):""}) · e<sup>x</sup> = 0 → e<sup>x</sup> wird nie 0 → x = ${m_(a-1)}. f″(${m_(a-1)}) = e<sup>${m_(a-1)}</sup> &gt; 0 → Tiefpunkt.`);}
+  if(typ===4){return mc("Welche Ableitung von f(x) = x² · e<sup>x</sup> ist richtig?",null,"f′(x) = (x² + 2x) · e<sup>x</sup>",
+      ["f′(x) = 2x · e<sup>x</sup>","f′(x) = 2x · e<sup>x</sup> + x²","f′(x) = (2x + 1) · e<sup>x</sup>"],
+      "u = x², v = e<sup>x</sup> → u′ = 2x, v′ = e<sup>x</sup> → 2x · e<sup>x</sup> + x² · e<sup>x</sup> = (x² + 2x) · e<sup>x</sup>. Nicht einfach u′ · v′!");}
+  if(typ===5){const [N,k]=pick([[400,20],[500,20],[600,25],[800,40],[1200,50],[900,30]]),p=r27(N/(2*k)),U=r27(p*(N-k*p));
+    const frage=lv===0?0:pick([0,1]);
+    return num(`🦊 Bei p € Eintritt kommen N(p) = ${N} − ${k}p Gäste ins Fuchs-Kino. Umsatz U(p) = p · (${N} − ${k}p). ${frage?"Wie groß ist der größte Umsatz (in €)?":"Bei welchem Preis (in €) ist der Umsatz am größten?"}`,frage?U:p,"€",
+      `U′(p) = 1 · (${N} − ${k}p) + p · (−${k}) = ${N} − ${2*k}p = 0 → p = ${m_(p)} &emsp; U″ = −${2*k} &lt; 0 → Hochpunkt &emsp; U(${m_(p)}) = ${m_(U)} €.`);}
+  if(typ===6){const a=rnd(1,4),b=rnd(1,4),co=[1,-b,a,-a*b],d=[3,-2*b,a];
+    return tA7(`Bilde die Ableitung von f(x) = (x² + ${a}) · (x − ${b}) mit der Produktregel.`,"f′(x)",x=>evalP(d,x),`f′(x) = ${poly(d)}`,
+      `u′ · v + u · v′ = 2x · (x − ${b}) + (x² + ${a}) · 1 = ${poly(d)}. Probe: f(x) = ${poly(co)} → f′(x) = ${poly(d)}.`,`3x^2-${2*b}x+${a}`);}
+  return stimmt7();}
+
+/* 7-3 Kettenregel und Anwendungen */
+function g7c(lv,idx){const typ=lv===0?[0,1,2,3,4,0,1,5,2,9][(idx||0)%10]:[0,1,2,3,4,5,6,7,8,9][(idx||0)%10];
+  if(typ===0){const a=pick([2,3,4,-1,-2]),b=pick([1,-1,2,5,-3]),n=pick(lv===0?[2,3]:[3,4,5]);
+    const loes=`f′(x) = ${m_(n*a)} · (${lin7(a,b)})${n-1>1?SUPZ[n-1]:""}`;
+    return tA7(`Bilde die Ableitung von f(x) = (${lin7(a,b)})${SUPZ[n]}.`,"f′(x)",x=>n*a*(a*x+b)**(n-1),loes,
+      `innen: □ = ${lin7(a,b)}, außen: □${SUPZ[n]} → äußere Ableitung ${n} · (${lin7(a,b)})${n-1>1?SUPZ[n-1]:""}, innere Ableitung ${m_(a)} → ${loes}.`,`${n*a}(${a}x+${b})^${n-1}`);}
+  if(typ===1){const k=pick([2,3,-1,-2,0.5,-0.5]),c=pick(lv===0?[1,1,2]:[1,2,3,4,-2]);
+    const ck=r27(c*k),loes=`f′(x) = ${kf7(ck,EX7(kx7(k)))}`;
+    return tA7(`Bilde die Ableitung von f(x) = ${kf7(c,EX7(kx7(k)))}.`,"f′(x)",x=>ck*Math.exp(k*x),loes,
+      `Sonderfall der Kettenregel: (e<sup>kx</sup>)′ = k · e<sup>kx</sup> → ${m_(c)} · ${m_(k)} · e<sup>${kx7(k)}</sup> = ${loes.slice(8)}.`,`${ck}e^(${k}x)`);}
+  if(typ===2){const a=pick([2,3,-2]),b=pick([1,-1,2]),n=pick([2,3,4]);
+    return num(`f(x) = (${lin7(a,b)})${SUPZ[n]}. Berechne f′(0).`,n*a*b**(n-1),"",
+      `f′(x) = ${n} · (${lin7(a,b)})${n-1>1?SUPZ[n-1]:""} · ${m_(a)} → f′(0) = ${n} · ${b<0?"("+m_(b)+")":m_(b)}${n-1>1?SUPZ[n-1]:""} · ${m_(a)} = ${m_(n*a*b**(n-1))}.`);}
+  if(typ===3){const F=pick([[`(4x + 1)${SUPZ[5]}`,"4x + 1",["5","x","□⁵"]],[EX7("3x"),"3x",["e","x","e<sup>□</sup>"]],["√(5x − 2)","5x − 2",["√□","x","5"]],[`(1 − x²)${SUPZ[3]}`,"1 − x²",["□³","x²","3"]]]);
+    return mc(`Was ist bei f(x) = ${F[0]} die <b>innere</b> Funktion?`,null,F[1],F[2],`Die innere Funktion steht „drinnen“: ${F[1]}. Die äußere Funktion wirkt auf das Ergebnis.`);}
+  if(typ===4){const A=pick([50,60,70,80]),k=pick([0.1,0.2,0.05]),m=r27(A*k);
+    return num(`Ein Tee kühlt ab: T(t) = 20 + ${A} · ${EX7("−"+m_(k)+"t")} (t in min, T in °C). Um wie viel °C pro Minute kühlt er ganz am Anfang ab?`,m,"",
+      `T′(t) = ${A} · e<sup>−${m_(k)}t</sup> · (−${m_(k)}) = −${m_(m)} · e<sup>−${m_(k)}t</sup> → T′(0) = −${m_(m)} → am Anfang ${m_(m)} °C pro Minute.`);}
+  if(typ===5){const [k,kt]=pick([[0.5,"0,5"],[0.25,"0,25"],[0.2,"0,2"],[1,"1"]]),a=pick([5,8,10,20]),tm=r27(1/k);
+    return num(`Wirkstoff im Blut: c(t) = ${a}t · ${EX7("−"+(kt==="1"?"":kt)+"t")} (t in h, c in mg/l). Nach wie vielen Stunden ist die Konzentration am höchsten?`,tm,"",
+      `c′(t) = ${a} · e<sup>−${kt}t</sup> + ${a}t · (−${kt}) · e<sup>−${kt}t</sup> = (${a} − ${m_(r27(a*k))}t) · e<sup>−${kt}t</sup> = 0 → t = ${m_(tm)}.`);}
+  if(typ===6){const [k,kt]=pick([[0.5,"0,5"],[0.25,"0,25"],[0.2,"0,2"]]),a=pick([5,8,10,20]),tm=r27(1/k),cm=r27(a/(k*Math.E)),o=num(
+      `Wirkstoff im Blut: c(t) = ${a}t · ${EX7("−"+kt+"t")} (t in h, c in mg/l). Wie hoch ist die Konzentration höchstens? (2 Nachkommastellen)`,cm,"",
+      `c′(t) = (${a} − ${m_(r27(a*k))}t) · e<sup>−${kt}t</sup> = 0 → t = ${m_(tm)} → c(${m_(tm)}) = ${m_(r27(a*tm))} · e<sup>−1</sup> ≈ ${m_(cm)} mg/l.`);o.tol=0.011;return o;}
+  if(typ===7){const [k,kt]=pick([[1,""],[2,"2"],[0.5,"0,5"],[0.25,"0,25"]]),x=r27(1/k);
+    return num(`f(x) = x · ${EX7("−"+kt+"x")} hat einen Hochpunkt. Gib seine x-Koordinate an.`,x,"",
+      `f′(x) = 1 · e<sup>−${kt}x</sup> + x · (−${kt||1}) · e<sup>−${kt}x</sup> = (1 − ${kt?kt:""}x) · e<sup>−${kt}x</sup> = 0 → x = ${m_(x)}.`.replace("(1 − x)","(1 − x)"));}
+  if(typ===8){const k=pick([1,2,-1,3]),loes=`f′(x) = (1${vz7(k)}x) · ${EX7(kx7(k))}`.replace(" 1x)"," x)");
+    return tA7(`Bilde die Ableitung von f(x) = x · ${EX7(kx7(k))}.`,"f′(x)",x=>(1+k*x)*Math.exp(k*x),loes,
+      `Produktregel und Kettenregel: u = x, v = e<sup>${kx7(k)}</sup> → u′ = 1, v′ = ${m_(k)} · e<sup>${kx7(k)}</sup> → ${loes.slice(8)}.`,`(1+${k}x)e^(${k}x)`);}
+  return stimmt7();}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
