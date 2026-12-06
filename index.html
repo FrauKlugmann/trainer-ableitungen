@@ -229,7 +229,11 @@ const LEVELS=[
   {nr:5,name:"Tangenten",spiele:[
     {id:"5a",nr:"5-1",name:"Tangentengleichung",gen:g5a},
     {id:"5b",nr:"5-2",name:"Vorgegebener Anstieg",gen:g5b},
-    {id:"5c",nr:"5-3",name:"Tangenten im Sachzusammenhang",gen:g5c}]}];
+    {id:"5c",nr:"5-3",name:"Tangenten im Sachzusammenhang",gen:g5c}]},
+  {nr:6,name:"Krümmung und Wendepunkte",spiele:[
+    {id:"6a",nr:"6-1",name:"Wendepunkte",gen:g6a},
+    {id:"6b",nr:"6-2",name:"Krümmung",gen:g6b},
+    {id:"6c",nr:"6-3",name:"Steilste Stelle",gen:g6c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -789,6 +793,114 @@ function g5c(lv,idx){const typ=[0,1,2,3,4,5,2,0,4,1][(idx||0)%10];
   if(x<0||x>=k)return g5c(lv,(idx||0)+1);
   return num(`Ein Radweg hat das Höhenprofil h(x) = ${poly([a,b,c])} (x in km, h(x) in 100 m). Bei welchem km beträgt die Steigung genau ${p} %?`,x,"km",
     `${p} % → ${p*10} m auf 1000 m → h′(x) = ${m_(m)}. h′(x) = ${poly([2*a,b])} = ${m_(m)} → x = ${m_(x)}.`);}
+
+/* ================= Aufgaben: Krümmung und Wendepunkte (Level 6) ================= */
+const KL6="linksgekrümmt",KR6="rechtsgekrümmt";
+const pt=s=>s.replace(/x/g,"t");
+/* kubische Funktion mit ganzzahliger Wendestelle */
+function kub6(lv){const a=lv===0?pick([1,-1]):pick([1,-1,2,-2]),xw=lv===0?rnd(-2,2):rnd(-3,3),b=-3*a*xw,c=rnd(-6,6),d=rnd(-5,5),co=[a,b,c,d];
+  return{co,xw,yw:rund(evalP(co,xw)),f:x=>evalP(co,x),d1:x=>evalP([3*a,2*b,c],x),d2:x=>6*a*x+2*b,d2t:poly([6*a,2*b]),d3:6*a,a};}
+/* Graph einer Kurve mit Wendestelle xw (Extremstellen bei xw ± 1) */
+function gk6(lv){const a=pick([1,-1]),xw=rnd(-1,2),d=rnd(-1,2),f=x=>a*((x-xw)**3-3*(x-xw))+d;return{a,xw,d,f};}
+const STIMMT6=[["An den Wendestellen ändert sich das Krümmungsverhalten.","stimmt"],["Ist f″(x) = 0, liegt immer ein Wendepunkt vor.","stimmt nicht"],
+  ["f″(x) &gt; 0 bedeutet: Der Graph ist linksgekrümmt.","stimmt"],["Ein Sattelpunkt ist ein Wendepunkt mit waagerechter Tangente.","stimmt"],
+  ["Ist f‴(x<sub>W</sub>) = 0, liegt sicher kein Wendepunkt vor.","stimmt nicht"],["Jede ganzrationale Funktion 3. Grades hat genau einen Wendepunkt.","stimmt"],
+  ["Eine Parabel f(x) = ax² + bx + c hat einen Wendepunkt.","stimmt nicht"],["An einer Wendestelle von f hat f′ einen Extrempunkt.","stimmt"],
+  ["Hat f′ einen Tiefpunkt, fällt f dort am stärksten (oder steigt am schwächsten).","stimmt"],["Die Wendestelle ist immer die steilste Stelle – auch im Vergleich zum Rand.","stimmt nicht"]];
+const stimmt6=()=>{const s=pick(STIMMT6);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  "Wendestelle: f″(x) = 0 und f‴(x<sub>W</sub>) ≠ 0 (sonst VZW von f″ prüfen). Dort ändert sich das Krümmungsverhalten, f′ hat dort einen Extrempunkt. f″ &gt; 0 linksgekrümmt, f″ &lt; 0 rechtsgekrümmt. Sattelpunkt = Wendepunkt mit f′(x<sub>W</sub>) = 0. Parabeln haben keinen Wendepunkt. Am Rand eines Bereichs kann es noch steiler sein.");};
+
+/* 6-1 Wendepunkte */
+function g6a(lv,idx){const typ=[0,2,1,4,0,3,5,0,6,7][(idx||0)%10];
+  if(typ===0){const K=kub6(lv);
+    return punktAufgabe(`Berechne den Wendepunkt von f(x) = ${poly(K.co)}.`,"W",K.xw,K.yw,
+      `f″(x) = ${K.d2t} = 0 → x<sub>W</sub> = ${m_(K.xw)} · f‴(x) = ${m_(K.d3)} ≠ 0 ✓ · f(${m_(K.xw)}) = ${m_(K.yw)} → W(${m_(K.xw)} | ${m_(K.yw)}).`);}
+  if(typ===1){
+    if(lv===0){const K=kub6(0);return num(`Berechne die Wendestelle von f(x) = ${poly(K.co)}.`,K.xw,"",`f″(x) = ${K.d2t} = 0 → x<sub>W</sub> = ${m_(K.xw)} · f‴ = ${m_(K.d3)} ≠ 0.`);}
+    const k=rnd(1,3),d=rnd(-4,4),co=[1,0,-6*k*k,0,d],f=x=>evalP(co,x);
+    return punktAufgabe(`f(x) = ${poly(co)} hat zwei Wendepunkte. Gib den Wendepunkt mit positiver x-Koordinate an.`,"W",k,rund(f(k)),
+      `f″(x) = 12x² − ${12*k*k} = 0 → x² = ${k*k} → x = ±${k} · f‴(x) = 24x → f‴(${k}) = ${24*k} ≠ 0 · f(${k}) = ${m_(rund(f(k)))}.`);}
+  if(typ===2){const K=kub6(lv),co=lv<2?K.co:[rnd(1,2)*pick([1,-1]),...K.co];const g=co.length-1,d2=co.map((c,i)=>c*(g-i)*(g-i-1)).slice(0,g-1);
+    return termAufgabe(`Bilde die zweite Ableitung von f(x) = ${poly(co)}.`,null,"f″(x)",x=>evalP(d2,x),`f″(x) = ${poly(d2)}`,
+      `Zweimal ableiten: f′(x) = ${poly(co.map((c,i)=>c*(g-i)).slice(0,g))} → f″(x) = ${poly(d2)}.`);}
+  if(typ===3){const v=pick([0,0,rnd(1,30),-rnd(1,30)]),ok=v===0?"keine Aussage – VZW von f″ prüfen":"Wendestelle";
+    return mc(`An der Stelle x<sub>W</sub> gilt f″(x<sub>W</sub>) = 0 und f‴(x<sub>W</sub>) = ${m_(v)}. Was folgt daraus?`,null,ok,["Wendestelle","keine Aussage – VZW von f″ prüfen","Hochpunkt","Tiefpunkt"],
+      v===0?"f‴(x<sub>W</sub>) = 0 → das Kriterium versagt (Falle x⁴). Mit dem Vorzeichenwechsel von f″ entscheiden.":"Notwendige Bedingung f″ = 0 und hinreichende Bedingung f‴ ≠ 0 sind erfüllt → Wendestelle.");}
+  if(typ===4){const G=gk6(lv),[y0,y1]=yBereich(G.f,G.xw-2.6,G.xw+2.6);const svg=miniG(G.f,G.xw-2.6,G.xw+2.6,y0,y1,FB.f,{labels:true,w:300,h:220,id:"w6"+idx});
+    return mc(`An welcher Stelle hat der Graph einen Wendepunkt?`,svg,"x = "+m_(G.xw),["x = "+m_(G.xw-1),"x = "+m_(G.xw+1),"x = "+m_(G.xw+2),"x = "+m_(G.d)],
+      `Der Wendepunkt liegt zwischen Hoch- und Tiefpunkt, dort wechselt die Kurve von ${G.a>0?"rechts nach links":"links nach rechts"}: x = ${m_(G.xw)}.`);}
+  if(typ===5){
+    if(lv===0){const a=rnd(-2,2),d=rnd(-3,3),co=[1,-3*a,3*a*a,-(a**3)+d];
+      return punktAufgabe(`f(x) = ${poly(co)} hat einen Sattelpunkt. Gib ihn an.`,"P<sub>Sattel</sub>",a,d,
+        `f″(x) = 6x ${a===0?"":(a>0?"− "+6*a:"+ "+(-6*a))} = 0 → x = ${m_(a)} · f‴ = 6 ≠ 0 · f′(${m_(a)}) = 0 → waagerechte Tangente → Sattelpunkt P<sub>Sattel</sub>(${m_(a)} | ${m_(d)}).`);}
+    const k=rnd(1,3),co=[1,-2*k,0,0,0],f=x=>evalP(co,x);
+    return punktAufgabe(`f(x) = ${poly(co)} hat zwei Wendepunkte. Einer davon ist ein Sattelpunkt. Gib den anderen Wendepunkt an.`,"W",k,rund(f(k)),
+      `f″(x) = 12x² − ${12*k}x = 12x · (x − ${k}) = 0 → x = 0 oder x = ${k}. f′(0) = 0 → bei 0 Sattelpunkt. f‴(${k}) = ${24*k-12*k} ≠ 0 · f(${k}) = ${m_(rund(f(k)))} → W(${k} | ${m_(rund(f(k)))}).`);}
+  if(typ===6){const k=lv===0?rnd(1,3):pick([-3,-2,-1,1,2,3,4]),a=-3*k;
+    return num(`Für welchen Wert von a hat f(x) = x³ + ax² die Wendestelle ${m_(k)}?`,a,"",`f″(x) = 6x + 2a → 6 · ${k<0?"("+m_(k)+")":m_(k)} + 2a = 0 → a = ${m_(a)}.`);}
+  return stimmt6();}
+
+/* 6-2 Krümmung */
+function g6b(lv,idx){const typ=[0,1,2,3,0,4,1,5,3,6][(idx||0)%10];
+  if(typ===0){
+    if(lv===0||Math.random()<.4){const K=kub6(lv),l=K.a>0;const L=l?IV(K.xw,Infinity):IV(-Infinity,K.xw),Rr=l?IV(-Infinity,K.xw):IV(K.xw,Infinity),w=Math.random()<.5;
+      return mc(`In welchem Intervall ist der Graph von f(x) = ${poly(K.co)} ${w?KL6:KR6}?`,null,w?L:Rr,[w?Rr:L,IV(-Infinity,0),IV(0,Infinity),IV(K.xw-1,K.xw+1)],
+        `f″(x) = ${K.d2t} = 0 → x = ${m_(K.xw)}. f″(${m_(K.xw-1)}) = ${m_(rund(K.d2(K.xw-1)))}, f″(${m_(K.xw+1)}) = ${m_(rund(K.d2(K.xw+1)))} → linksgekrümmt auf ${L}, rechtsgekrümmt auf ${Rr}.`);}
+    const k=rnd(1,3),s=pick([1,-1]),co=[s,0,-6*s*k*k,0,rnd(-3,3)],mid=IV(-k,k),aus=`${IV(-Infinity,-k)} und ${IV(k,Infinity)}`,w=Math.random()<.5;
+    const okL=s>0?aus:mid,okR=s>0?mid:aus;
+    return mc(`Wo ist der Graph von f(x) = ${poly(co)} ${w?KL6:KR6}?`,null,w?okL:okR,[w?okR:okL,IV(-Infinity,0),IV(0,Infinity)],
+      `f″(x) = ${poly([12*s,0,-12*s*k*k])} = 0 → x = ±${k}. Testwerte: f″(0) = ${m_(-12*s*k*k)}, f″(${k+1}) = ${m_(rund(12*s*((k+1)**2-k*k)))} → linksgekrümmt: ${okL}; rechtsgekrümmt: ${okR}.`);}
+  if(typ===1){const K=kub6(lv),t=K.xw+pick([-2,-1,1,2]);
+    const r=K.d2(t),ok=r>0?"f″(t) = "+m_(r)+" → "+KL6:"f″(t) = "+m_(r)+" → "+KR6;
+    if(lv===0)return num(`f(x) = ${poly(K.co)}. Berechne f″(${m_(t)}).`,r,"",`f″(x) = ${K.d2t} → f″(${m_(t)}) = ${m_(r)} ${r>0?"&gt; 0 → linksgekrümmt":"&lt; 0 → rechtsgekrümmt"}.`);
+    return mc(`f(x) = ${poly(K.co)}. Wie ist der Graph an der Stelle ${m_(t)} gekrümmt?`,null,r>0?KL6:KR6,[KL6,KR6],`f″(x) = ${K.d2t} → f″(${m_(t)}) = ${m_(r)} ${r>0?"&gt; 0 → linksgekrümmt":"&lt; 0 → rechtsgekrümmt"}.`);}
+  if(typ===2){const G=gk6(lv),t=G.xw+pick([-1.5,1.5,-2,2]),v=G.a*(t-G.xw),[y0,y1]=yBereich(G.f,G.xw-2.6,G.xw+2.6);
+    const svg=miniG(G.f,G.xw-2.6,G.xw+2.6,y0,y1,FB.f,{labels:true,w:300,h:220,id:"k6"+idx});
+    return mc(`Wie ist der Graph an der Stelle x = ${m_(t)} gekrümmt?`,svg,v>0?KL6:KR6,[KL6,KR6],`Fahrt in x-Richtung: Bei x = ${m_(t)} ist es eine ${v>0?"Linkskurve → linksgekrümmt":"Rechtskurve → rechtsgekrümmt"}.`);}
+  if(typ===3){const m=pick([1,2,-1,-2,0.5]),xw=rnd(-2,3),g=x=>m*(x-xw),svg=miniG(g,-3,5,-5,5,"#2E7D32",{labels:true,w:300,h:220,name:"f″",id:"d6"+idx}),w=Math.random()<.5;
+    const L=m>0?IV(xw,Infinity):IV(-Infinity,xw),Rr=m>0?IV(-Infinity,xw):IV(xw,Infinity);
+    return mc(`Der Graph zeigt f″ (nicht f!). Wo ist der Graph von f ${w?KL6:KR6}?`,svg,w?L:Rr,[w?Rr:L,IV(-Infinity,0),IV(0,Infinity)],
+      `f ist linksgekrümmt, wo f″ oberhalb der x-Achse liegt (f″ &gt; 0): ${L}; rechtsgekrümmt, wo f″ &lt; 0: ${Rr}.`);}
+  if(typ===4){const sl=pick(["+","−"]),sr=lv===0?(sl==="+"?"−":"+"):pick(["+","−"]),x0=rnd(-3,3),ok=sl!==sr?"Wendepunkt":"kein Wendepunkt";
+    return mc(`f″(${m_(x0)}) = 0. Links von ${m_(x0)} ist f″ ${sl==="+"?"positiv":"negativ"}, rechts davon ${sr==="+"?"positiv":"negativ"}. Was liegt bei ${m_(x0)} vor?`,null,ok,["Wendepunkt","kein Wendepunkt"],
+      sl!==sr?"f″ wechselt das Vorzeichen → das Krümmungsverhalten ändert sich → Wendepunkt.":"Kein Vorzeichenwechsel von f″ → das Krümmungsverhalten bleibt gleich → kein Wendepunkt.");}
+  if(typ===5){const a=rnd(-2,2),k=lv===2?pick([4,6]):4,c=rnd(-3,3),txt=a===0?`x${SUPZ[k]}${c?(c>0?" + "+c:" − "+(-c)):""}`:`(x ${a>0?"− "+a:"+ "+(-a)})${SUPZ[k]}${c?(c>0?" + "+c:" − "+(-c)):""}`;
+    return mc(`f(x) = ${txt}. Es gilt f″(${m_(a)}) = 0 und f‴(${m_(a)}) = 0. Hat f bei x = ${m_(a)} einen Wendepunkt?`,null,"Nein, f″ wechselt das Vorzeichen nicht.",
+      ["Nein, f″ wechselt das Vorzeichen nicht.","Ja, weil f″(x) = 0 ist.","Ja, weil f‴(x) = 0 ist.","Das kann man nicht entscheiden."],
+      `f″(x) = ${k*(k-1)}(x ${a===0?"":(a>0?"− "+a:"+ "+(-a))})${SUPZ[k-2]} ≥ 0 links und rechts von ${m_(a)} → kein VZW → kein Wendepunkt (dort liegt der Tiefpunkt).`);}
+  return stimmt6();}
+
+/* 6-3 Steilste Stelle */
+const KTX6=[{f:"F",was:"Follower eines Kanals",t:"Wochen",y:"in Hundert",fak:100,einh:"Follower pro Woche",auf:"wächst der Kanal am schnellsten"},
+  {f:"D",was:"Downloads einer App",t:"Tagen",y:"in Tausend",fak:1000,einh:"Downloads pro Tag",auf:"kommen am schnellsten neue Downloads dazu"},
+  {f:"p",was:"Pegel der Gera nach einem Gewitter",t:"Stunden",y:"in cm",fak:1,einh:"cm pro Stunde",auf:"steigt der Pegel am schnellsten"},
+  {f:"Z",was:"Zuschauer eines Livestreams",t:"Stunden",y:"in Hundert",fak:100,einh:"Zuschauer pro Stunde",auf:"kommen am schnellsten Zuschauer dazu"}];
+const KAB6=[{f:"A",was:"Akkustand beim Zocken",t:"Stunden",y:"in %",einh:"Prozentpunkte pro Stunde",auf:"sinkt der Akkustand am schnellsten"},
+  {f:"w",was:"Wasserstand beim Ablassen eines Pools",t:"Stunden",y:"in cm",einh:"cm pro Stunde",auf:"sinkt der Wasserstand am schnellsten"}];
+function wachs6(lv){const C=pick(KTX6),a=lv===0?pick([1,0.5]):pick([0.1,0.2,0.5,1]),T=pick([2,3,4,5]),c=rnd(1,9)*(C.fak===1?10:1),co=[-a,3*a*T,0,c];
+  return{C,a,T,co,ft:pt(poly(co)),m:rund(3*a*T*T),y:rund(evalP(co,T))};}
+function g6c(lv,idx){const typ=[0,1,5,3,2,4,0,6,1,7][(idx||0)%10];
+  if(typ===0||typ===1){const W=wachs6(lv),C=W.C,q=`${C.was}: ${C.f}(t) = ${W.ft} (0 ≤ t ≤ ${2*W.T}; t in ${C.t}, ${C.f}(t) ${C.y}).`;
+    const weg=`${C.f}′(t) = ${pt(poly([-3*W.a,6*W.a*W.T,0]))} · ${C.f}″(t) = ${pt(poly([-6*W.a,6*W.a*W.T]))} = 0 → t = ${W.T} · ${C.f}‴ = ${m_(-6*W.a)} ≠ 0 · ${C.f}′(${W.T}) = ${m_(W.m)}`;
+    if(typ===0)return num(`${q} Nach wie vielen ${C.t} ${C.auf}?`,W.T,"",weg+".");
+    return num(`${q} Wie groß ist die Änderung dort, wo es am schnellsten geht? (in ${C.einh})`,rund(W.m*C.fak),"",weg+(C.fak>1?` → ${m_(W.m)} · ${C.fak} = ${m_(rund(W.m*C.fak))} ${C.einh}.`:` ${C.einh}.`));}
+  if(typ===2){const C=pick(KAB6),a=pick([0.25,0.5,1]),T=pick([2,3,4]),c=Math.ceil(4*a*T**3+10),co=[a,-3*a*T,0,c],m=rund(3*a*T*T);
+    return num(`${C.was}: ${C.f}(t) = ${pt(poly(co))} (0 ≤ t ≤ ${2*T}; t in ${C.t}, ${C.f}(t) ${C.y}). Um wie viele ${C.einh} sinkt er höchstens?`,m,"",
+      `${C.f}″(t) = ${pt(poly([6*a,-6*a*T]))} = 0 → t = ${T} · ${C.f}‴ = ${m_(6*a)} ≠ 0 · ${C.f}′(${T}) = ${m_(-m)} → er sinkt am schnellsten um ${m_(m)} ${C.einh}.`);}
+  if(typ===3){const h=Math.random()<.5;
+    return mc(`f′ hat bei x = 2 einen ${h?"Hochpunkt":"Tiefpunkt"}. Was bedeutet das für den Graphen von f?`,null,h?"f hat bei 2 einen Wendepunkt und steigt dort am stärksten.":"f hat bei 2 einen Wendepunkt und fällt dort am stärksten.",
+      ["f hat bei 2 einen Wendepunkt und steigt dort am stärksten.","f hat bei 2 einen Wendepunkt und fällt dort am stärksten.","f hat bei 2 einen Hochpunkt.","f hat bei 2 einen Tiefpunkt."],
+      "Extremstelle von f′ = Wendestelle von f. Hochpunkt von f′ → größter Anstieg → f steigt am stärksten; Tiefpunkt von f′ → f fällt am stärksten (bzw. steigt am schwächsten).");}
+  if(typ===4){const s=pick([1,-1]),xw=rnd(0,3),v=rnd(1,4)*s,g=x=>-s*(x-xw)**2+v,svg=miniG(g,-1,5,-6,6,FB.d,{labels:true,w:300,h:220,name:"f′",id:"s6"+idx});
+    return mc(`Der Graph zeigt f′ (nicht f!). An welcher Stelle ${s>0?"steigt":"fällt"} f am stärksten?`,svg,"x = "+m_(xw),["x = "+m_(xw+1),"x = "+m_(xw-1),"x = "+m_(xw+2)],
+      `Am ${s>0?"Hochpunkt":"Tiefpunkt"} von f′ ist der Anstieg von f am ${s>0?"größten":"kleinsten"} → Wendestelle x = ${xw}.`);}
+  if(typ===5){let a,T,p;do{a=pick([0.05,0.1,0.2,0.25]);T=pick([2,3,4]);p=rund(30*a*T*T);}while(p>60||p<5);const co=[-a,3*a*T,0,rnd(1,4)];
+    return num(`🦊 Ein Radweg hat das Höhenprofil h(x) = ${poly(co)} (0 ≤ x ≤ ${2*T}; x in km, h(x) in 100 m). Wie viel Prozent Steigung hat er dort, wo er am stärksten ansteigt?`,p,"%",
+      `h″(x) = ${poly([-6*a,6*a*T])} = 0 → x = ${T} · h‴ ≠ 0 · h′(${T}) = ${m_(rund(3*a*T*T))} → ${m_(rund(300*a*T*T))} m auf 1000 m → ${m_(p)} %.`);}
+  if(typ===6){const a=pick([0.05,0.1,0.2]),T=pick([2,3,4]),H=Math.ceil(4*a*T**3)+rnd(5,15),co=[a,-3*a*T,0,H],m=rund(3*a*T*T),w=Math.round(Math.atan(m)*180/Math.PI);
+    return num(`🦊 Die erste Abfahrt einer Achterbahn hat das Profil b(x) = ${poly(co)} (0 ≤ x ≤ ${2*T}; x und b(x) in m). Wie groß ist der Neigungswinkel an der steilsten Stelle (ganze Grad)?`,w,"°",
+      `b″(x) = ${poly([6*a,-6*a*T])} = 0 → x = ${T} · b′(${T}) = ${m_(-m)} → tan α = ${m_(m)} → α ≈ ${w}°. (Am Anfang und Ende ist b′ = 0.)`);}
+  return stimmt6();}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
