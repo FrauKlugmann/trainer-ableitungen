@@ -221,7 +221,11 @@ const LEVELS=[
   {nr:3,name:"Extrempunkte berechnen",spiele:[
     {id:"3a",nr:"3-1",name:"Hoch- oder Tiefpunkt?",gen:g3a},
     {id:"3b",nr:"3-2",name:"Schritt für Schritt",gen:g3b},
-    {id:"3c",nr:"3-3",name:"Mit CAS und Sachzusammenhang",gen:g3c}]}];
+    {id:"3c",nr:"3-3",name:"Mit CAS und Sachzusammenhang",gen:g3c}]},
+  {nr:4,name:"Monotonie und Ableitungsgraph",spiele:[
+    {id:"4a",nr:"4-1",name:"Monotonie",gen:g4a},
+    {id:"4b",nr:"4-2",name:"Vorzeichenwechsel",gen:g4b},
+    {id:"4c",nr:"4-3",name:"Ableitungsgraph",gen:g4c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -250,7 +254,7 @@ function feld(n){let s='<svg viewBox="0 0 204 204" style="max-width:220px">';for
 
 
 /* ================= Aufgaben: Nullstellen (Level 1) ================= */
-const SUPZ={2:"²",3:"³",4:"⁴",5:"⁵"};
+const SUPZ={2:"²",3:"³",4:"⁴",5:"⁵",6:"⁶"};
 function poly(co){ /* Koeffizienten vom höchsten Grad abwärts */
   const g=co.length-1;let s="";
   co.forEach((c,i)=>{c=rund(c);if(c===0)return;const p=g-i,neg=c<0,a=Math.abs(c);
@@ -577,6 +581,130 @@ function g3c(lv,idx){const typ=[0,1,2,3,0,4,1,2,0,3][(idx||0)%10];
   const k=pick([4,5]),c=rnd(1,5),tm=2*k,fm=rund(4*0.1*k**3+c);
   return num(`🦊 Die Follower des Fuchses (in 1000) nach t Monaten: F(t) = ${poly([-0.1,0.3*k,0,c]).replace(/x/g,"t")}. Nach wie vielen Monaten hat er die meisten Follower?`,tm,"Monaten",
     `F′(t) = ${poly([-0.3,0.6*k,0]).replace(/x/g,"t")} = 0 → t = 0 oder t = ${tm}. F″(${tm}) = ${m_(-0.6*tm+0.6*k)} &lt; 0 → Hochpunkt: nach ${tm} Monaten ${m_(fm)} Tausend Follower.`);}
+
+/* ================= Aufgaben: Monotonie und Ableitungsgraph (Level 4) ================= */
+const IV=(a,b)=>`(${a===-Infinity?"−∞":m_(a)}; ${b===Infinity?"∞":m_(b)})`;
+const SM=s=>s>0?"sms":"smf";
+/* Monotonieintervalle aus Nullstellen und Ableitung */
+function monoTxt(d,nst,a0,b0){const P=[a0==null?-Infinity:a0,...nst,b0==null?Infinity:b0];const r=[];
+  for(let i=0;i<P.length-1;i++){const m=isFinite(P[i])&&isFinite(P[i+1])?(P[i]+P[i+1])/2:isFinite(P[i])?P[i]+1:P[i+1]-1;
+    const s=Math.sign(d(m));if(r.length&&r[r.length-1].s===s)r[r.length-1].b=P[i+1];else r.push({a:P[i],b:P[i+1],s});}
+  return r.map(t=>`${IV(t.a,t.b)}: ${SM(t.s)}`).join(" · ");}
+const testw=(a,b)=>!isFinite(a)?b-1:!isFinite(b)?a+1:(b-a>=2?Math.round((a+b)/2):(a+b)/2);
+function vztWeg(d,nst,name){const P=[-Infinity,...nst,Infinity];const t=[];
+  for(let i=0;i<P.length-1;i++){const x=testw(P[i],P[i+1]),v=d(x);t.push(`${name||"f"}′(${m_(x)}) = ${m_(rund(v))} ${v>0?"&gt;":"&lt;"} 0`);}return "Testwerte: "+t.join(" ; ");}
+/* kleine Graphen mit eigenem Maßstab */
+function miniG(f,x0,x1,y0,y1,col,opt){opt=opt||{};const W=opt.w||220,H=opt.h||160,L=12,T=10,X=x=>L+(x-x0)/(x1-x0)*(W-2*L),Y=y=>T+(y1-y)/(y1-y0)*(H-2*T);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px;width:100%">`;const sy=opt.sy||(y1-y0>16?5:y1-y0>8?2:1);
+  for(let x=Math.ceil(x0);x<=x1;x++)s+=`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${H-T}" stroke="#e3e7ee"/>`;
+  for(let y=Math.ceil(y0/sy)*sy;y<=y1;y+=sy)s+=`<line x1="${L}" y1="${Y(y)}" x2="${W-L}" y2="${Y(y)}" stroke="#e3e7ee"/>`;
+  s+=`<line x1="${L}" y1="${Y(0)}" x2="${W-L+6}" y2="${Y(0)}" stroke="#000" stroke-width="1.5"/>`+(x0<=0&&x1>=0?`<line x1="${X(0)}" y1="${H-T}" x2="${X(0)}" y2="${T-4}" stroke="#000" stroke-width="1.5"/>`:"");
+  let d="";for(let k=0;k<=240;k++){const x=x0+(x1-x0)*k/240,y=f(x);d+=(d?"L":"M")+X(x).toFixed(1)+" "+Y(Math.max(y0-1,Math.min(y1+1,y))).toFixed(1);}
+  s+=`<clipPath id="mc${opt.id||0}"><rect x="${L}" y="${T}" width="${W-2*L}" height="${H-2*T}"/></clipPath><path d="${d}" fill="none" stroke="${col}" stroke-width="3.2" clip-path="url(#mc${opt.id||0})"/>`;
+  if(opt.labels){const st='stroke="#fff" stroke-width="4" paint-order="stroke"';for(let x=Math.ceil(x0);x<=x1;x++)if(x)s+=`<text x="${X(x)}" y="${Y(0)+15}" font-size="12" text-anchor="middle" ${st}>${m_(x)}</text>`;
+    for(let y=Math.ceil(y0/sy)*sy;y<=y1;y+=sy)if(y&&X(0)>14)s+=`<text x="${X(0)-5}" y="${Y(y)+4}" font-size="12" text-anchor="end" ${st}>${m_(y)}</text>`;}
+  if(opt.name)s+=`<text x="${W-L-4}" y="${T+14}" font-size="15" font-weight="bold" font-style="italic" text-anchor="end" fill="${col}">${opt.name}</text>`;
+  return s+"</svg>";}
+const yBereich=(f,x0,x1,pad)=>{let lo=Infinity,hi=-Infinity;for(let k=0;k<=200;k++){const y=f(x0+(x1-x0)*k/200);lo=Math.min(lo,y);hi=Math.max(hi,y);}
+  lo=Math.max(lo,-12);hi=Math.min(hi,12);lo=Math.min(lo,-1);hi=Math.max(hi,1);return[Math.floor(lo-(pad||0.5)),Math.ceil(hi+(pad||0.5))];};
+const ART4=["Hochpunkt","Tiefpunkt","Sattelpunkt"];
+const STIMMT4=[["Ist f′(x) &gt; 0 im ganzen Intervall, dann ist f dort streng monoton steigend.","stimmt"],["Wo f′ fällt, fällt auch f.","stimmt nicht"],
+  ["Ist f″(x<sub>E</sub>) = 0, dann liegt sicher kein Extrempunkt vor.","stimmt nicht"],["Wechselt f′ an x<sub>E</sub> von + nach −, liegt ein Hochpunkt vor.","stimmt"],
+  ["Ein Sattelpunkt ist ein Extrempunkt.","stimmt nicht"],["Den Testwert wählt man zwischen zwei Nullstellen von f′.","stimmt"],
+  ["Zu einem Graphen von f′ gibt es genau einen passenden Graphen von f.","stimmt nicht"],["Wo f′ unterhalb der x-Achse liegt, fällt f.","stimmt"],
+  ["Hat f den Grad 4, dann hat f′ den Grad 3.","stimmt"],["Berührt f′ die x-Achse nur, hat f dort einen Extrempunkt.","stimmt nicht"]];
+const stimmtAufg=()=>{const s=pick(STIMMT4);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  "Monotoniesatz: f′ &gt; 0 → f steigt, f′ &lt; 0 → f fällt (es zählt, ob f′ über oder unter der x-Achse liegt, nicht ob f′ steigt oder fällt). VZW + → − Hochpunkt, − → + Tiefpunkt, kein VZW Sattelpunkt. f ist nur bis auf eine Verschiebung nach oben/unten bestimmt.");};
+
+/* 4-1 Monotonie */
+function g4a(lv,idx){const typ=[0,1,2,3,0,4,1,5,2,6][(idx||0)%10];
+  if(typ===0){const K=kub(lv),d=x=>evalP(K.d1,x),ok=monoTxt(d,[K.p,K.q]),s=K.a>0?1:-1;
+    const w=[`${IV(-Infinity,K.p)}: ${SM(-s)} · ${IV(K.p,K.q)}: ${SM(s)} · ${IV(K.q,Infinity)}: ${SM(-s)}`,
+      `${IV(-Infinity,-K.q)}: ${SM(s)} · ${IV(-K.q,-K.p)}: ${SM(-s)} · ${IV(-K.p,Infinity)}: ${SM(s)}`,
+      `${IV(-Infinity,K.p)}: ${SM(s)} · ${IV(K.p,Infinity)}: ${SM(-s)}`];
+    return mc(`Gib die Monotonieintervalle von f(x) = ${poly(K.co)} an.`,null,ok,w,
+      `f′(x) = ${poly(K.d1)} = 0 → x₁ = ${m_(K.p)} ; x₂ = ${m_(K.q)}. ${vztWeg(d,[K.p,K.q])} → ${ok}.`);}
+  if(typ===1){const K=kub(lv),d=x=>evalP(K.d1,x),j=rnd(0,2),P=[-Infinity,K.p,K.q,Infinity],t=testw(P[j],P[j+1]);
+    return num(`f(x) = ${poly(K.co)} hat f′(x) = ${poly(K.d1)} mit den Nullstellen ${m_(K.p)} und ${m_(K.q)}. Berechne den Anstieg am Testwert x = ${m_(t)} aus dem Intervall ${IV(P[j],P[j+1])}.`,
+      rund(d(t)),"",`f′(${m_(t)}) = ${m_(rund(d(t)))} ${d(t)>0?"&gt; 0 → f ist in "+IV(P[j],P[j+1])+" sms":"&lt; 0 → f ist in "+IV(P[j],P[j+1])+" smf"}.`);}
+  if(typ===2){const K=kub(lv),d=x=>evalP(K.d1,x),j=rnd(0,2),P=[-Infinity,K.p,K.q,Infinity],t=testw(P[j],P[j+1]),ok=d(t)>0?"streng monoton steigend":"streng monoton fallend";
+    return mc(`f(x) = ${poly(K.co)}. Wie verhält sich f im Intervall ${IV(P[j],P[j+1])}?`,null,ok,["streng monoton steigend","streng monoton fallend"],
+      `f′(x) = ${poly(K.d1)}, Nullstellen ${m_(K.p)} und ${m_(K.q)}. Testwert: f′(${m_(t)}) = ${m_(rund(d(t)))} ${d(t)>0?"&gt;":"&lt;"} 0 → ${ok}.`);}
+  if(typ===3){const k=pick(fkPool(lv)),d=k.d,ex=k.e.map(e=>e[1]),ok=monoTxt(d,ex);
+    const fall=[],P=[-Infinity,...ex,Infinity];for(let i=0;i<P.length-1;i++)if(d(testw(P[i],P[i+1]))<0)fall.push(IV(P[i],P[i+1]));
+    const alle=[];for(let i=0;i<P.length-1;i++)alle.push(IV(P[i],P[i+1]));const f1=pick(fall);
+    return mc(`Der Graph zeigt f(x) = ${k.t}. In welchem Intervall ist f streng monoton fallend?`,bildF(k),f1,[...alle.filter(a=>!fall.includes(a)),IV(ex[0]-1,ex[0]+1)],
+      `Wo der Graph von links nach rechts nach unten geht, fällt f. Monotonieintervalle: ${ok}.`);}
+  if(typ===4){const b=pick([1,2,3,4,6]),s=lv===2?pick([1,-1]):1,co=[s,0,s*b,0];
+    const ok=s>0?"sms auf ganz ℝ, kein Extrempunkt":"smf auf ganz ℝ, kein Extrempunkt";
+    return mc(`Wie verhält sich f(x) = ${poly(co)}?`,null,ok,["sms auf ganz ℝ, kein Extrempunkt","smf auf ganz ℝ, kein Extrempunkt","erst sms, dann smf: ein Hochpunkt","erst smf, dann sms: ein Tiefpunkt"],
+      `f′(x) = ${poly([3*s,0,s*b])}. ${s>0?"3x² ≥ 0, dazu + "+b+" → f′(x) &gt; 0":"−3x² ≤ 0, dazu − "+b+" → f′(x) &lt; 0"} für alle x. f′ hat keine Nullstelle → ${ok}.`);}
+  if(typ===5){const[a,k]=pick([[0.1,4],[0.1,5],[0.2,3],[0.05,6]]),c=rnd(2,9),tm=2*k,frage=lv===0?0:rnd(0,1);
+    const co=[-a,3*a*k,0,c];
+    const q=`🦊 Die Follower des Fuchses (in Hundert) nach t Wochen: F(t) = ${poly(co).replace(/x/g,"t")} für 0 ≤ t ≤ ${3*k}. ${frage?"Ab welcher Woche verliert er Follower?":"Bis zu welcher Woche wächst sein Kanal?"}`;
+    return num(q,tm,"",`F′(t) = ${poly([-3*a,6*a*k,0]).replace(/x/g,"t")} = ${m_(-3*a)}t · (t − ${tm}) = 0 → t = 0 oder t = ${tm}. Testwerte: F′(1) = ${m_(rund(-3*a+6*a*k))} &gt; 0 ; F′(${tm+1}) = ${m_(rund(-3*a*(tm+1)**2+6*a*k*(tm+1)))} &lt; 0 → (0; ${tm}): sms · (${tm}; ${3*k}): smf. Antwort: Woche ${tm}.`);}
+  return stimmtAufg();}
+
+/* 4-2 Vorzeichenwechsel */
+function g4b(lv,idx){const typ=[0,1,2,3,4,2,5,3,6,1][(idx||0)%10];
+  if(typ===0){const v=pick([["+","−",0],["−","+",1],["+","+",2],["−","−",2]]);
+    return mc(`An der Stelle x<sub>E</sub> ist f′(x<sub>E</sub>) = 0. f′ wechselt dort von ${v[0]} nach ${v[1]}. Was hat f an der Stelle?`,null,ART4[v[2]],ART4,
+      v[2]===0?"+ → −: vorher steigt f, danach fällt f → Hochpunkt.":v[2]===1?"− → +: vorher fällt f, danach steigt f → Tiefpunkt.":"Kein Vorzeichenwechsel: Das Monotonieverhalten ändert sich nicht → kein Extrempunkt, sondern ein Sattelpunkt.");}
+  if(typ===1){const n=pick(lv===0?[3,4]:[3,4,5,6]),s=pick([1,-1]),x=pick([-1,1]),co=[s,...Array(n).fill(0)],d=[s*n,...Array(n-1).fill(0)];
+    return num(`f(x) = ${poly(co)}. Berechne den Testwert f′(${m_(x)}).`,evalP(d,x),"",`f′(x) = ${poly(d)} → f′(${m_(x)}) = ${m_(evalP(d,x))}.`);}
+  if(typ===2){const n=pick([3,4,5,6]),s=pick([1,-1]),c=lv===0?0:rnd(-3,3),co=[s,...Array(n-1).fill(0),c],d=[s*n,...Array(n-1).fill(0)];
+    const vl=evalP(d,-1),vr=evalP(d,1),ok=vl>0&&vr<0?"Hochpunkt":vl<0&&vr>0?"Tiefpunkt":"Sattelpunkt";
+    return mc(`f(x) = ${poly(co)} hat f′(0) = 0 und f″(0) = 0. Was liegt bei x = 0 vor?`,null,ok,ART4,
+      `f″(0) = 0 → keine Aussage, also VZW prüfen: f′(x) = ${poly(d)} → f′(−1) = ${m_(vl)} ; f′(1) = ${m_(vr)} → ${vl>0?"+":"−"} → ${vr>0?"+":"−"} → ${ok}.`);}
+  if(typ===3){const F=pick(lv===0?[0,1]:[0,1,2,3]);
+    const D=[{t:"x⁴ − 4x³",d:x=>4*x**3-12*x*x,d1:"4x³ − 12x² = 4x² · (x − 3)",pt:[[0,"Sattelpunkt"],[3,"Tiefpunkt"]]},
+      {t:"−x⁴ + 4x³",d:x=>-4*x**3+12*x*x,d1:"−4x³ + 12x² = −4x² · (x − 3)",pt:[[0,"Sattelpunkt"],[3,"Hochpunkt"]]},
+      {t:"x⁵ − 5x⁴",d:x=>5*x**4-20*x**3,d1:"5x⁴ − 20x³ = 5x³ · (x − 4)",pt:[[0,"Hochpunkt"],[4,"Tiefpunkt"]]},
+      {t:"3x⁵ − 5x³",d:x=>15*x**4-15*x*x,d1:"15x⁴ − 15x² = 15x² · (x² − 1)",pt:[[-1,"Hochpunkt"],[0,"Sattelpunkt"],[1,"Tiefpunkt"]]}][F];
+    const P=pick(D.pt),nst=D.pt.map(p=>p[0]);
+    return mc(`f(x) = ${D.t}. Was liegt an der Stelle x = ${m_(P[0])} vor?`,null,P[1],ART4,`f′(x) = ${D.d1} = 0 → x = ${nst.map(m_).join(" ; x = ")}. ${vztWeg(D.d,nst)} → bei x = ${m_(P[0])}: ${P[1]}.`);}
+  if(typ===4){const art=pick([0,1,2,3]);const g=[x=>-1.6*x,x=>1.6*x,x=>x*x,x=>-x*x][art],ok=ART4[Math.min(2,art)];
+    return mc(`Der Graph zeigt f′ (rot) rund um die Stelle x = 0. Was hat f bei x = 0?`,miniG(g,-2,2,-3,3,FB.d,{name:"f′",id:"v"+art}),ok,ART4,
+      art===0?"f′ wechselt von + nach − → Hochpunkt.":art===1?"f′ wechselt von − nach + → Tiefpunkt.":"f′ berührt die x-Achse nur – kein Vorzeichenwechsel → Sattelpunkt.");}
+  if(typ===5){const c=lv===0?0:rnd(-5,5),x=3,y=-27+c;
+    return punktAufgabe(`f(x) = ${poly([1,-4,0,0,c])} hat einen Sattelpunkt und einen Tiefpunkt. Berechne den Tiefpunkt.`,"T",x,y,
+      `f′(x) = 4x³ − 12x² = 4x² · (x − 3) = 0 → x = 0 oder x = 3. Testwerte: f′(−1) = −16 ; f′(1) = −8 ; f′(4) = 64. Bei 0 kein VZW (Sattelpunkt), bei 3 − → + → Tiefpunkt. f(3) = 81 − 108${c?(c>0?" + ":" − ")+Math.abs(c):""} = ${m_(y)}.`);}
+  return stimmtAufg();}
+
+/* 4-3 Ableitungsgraph */
+const AG=[ /* f, f′, Fenster */
+ {t:"x³ − 3x + 2",f:x=>x**3-3*x+2,d:x=>3*x*x-3,x:[-2.5,2.5],ex:[-1,1]},
+ {t:"−x² + 4x",f:x=>-x*x+4*x,d:x=>-2*x+4,x:[-1,5],ex:[2]},
+ {t:"x² − 2x",f:x=>x*x-2*x,d:x=>2*x-2,x:[-2,4],ex:[1]},
+ {t:"−x³ + 3x²",f:x=>-(x**3)+3*x*x,d:x=>-3*x*x+6*x,x:[-1.5,3.5],ex:[0,2]},
+ {t:"x⁴ − 2x²",f:x=>x**4-2*x*x,d:x=>4*x**3-4*x,x:[-1.8,1.8],ex:[-1,0,1]},
+ {t:"x³",f:x=>x**3,d:x=>3*x*x,x:[-2,2],ex:[0],sattel:true}];
+function g4c(lv,idx){const typ=[0,1,2,3,0,4,1,5,2,6][(idx||0)%10];
+  const k=pick(lv===0?AG.slice(0,3):AG),[x0,x1]=k.x;
+  const gr=(f,col,id,nm)=>{const[y0,y1]=yBereich(f,x0,x1);return miniG(f,x0,x1,y0,y1,col,{id,name:nm});};
+  if(typ===0){const ok=gr(k.d,FB.d,"a","f′"),w=[gr(x=>-k.d(x),FB.d,"b","f′"),gr(k.f,FB.d,"c","f′"),gr(x=>k.d(x)+3,FB.d,"d","f′")];
+    return mc(`Der Graph zeigt f(x) = ${k.t} (blau). Welcher Graph gehört zu f′?`,gr(k.f,FB.f,"q","f"),ok,w,
+      `Extremstellen von f bei x = ${k.ex.map(m_).join(" ; x = ")} → dort hat f′ Nullstellen. Wo f steigt, liegt f′ über der x-Achse, wo f fällt, darunter.${k.sattel?" Am Sattelpunkt berührt f′ die x-Achse.":""}`);}
+  if(typ===1){const c=pick([-2,2,3,-3]),ok=gr(x=>k.f(x)+c,FB.f,"a","f"),w=[gr(x=>-k.f(x),FB.f,"b","f"),gr(k.d,FB.f,"c","f")];
+    if(k.t==="x³ − 3x + 2"||k.t==="−x³ + 3x²")w.push(gr(x=>k.f(-x+x0+x1),FB.f,"d","f"));
+    return mc(`Der Graph zeigt f′ (rot). Welcher Graph kann zu f gehören?`,gr(k.d,FB.d,"q","f′"),ok,w,
+      `Nullstellen von f′ (mit VZW) sind Extremstellen von f. Wo f′ &gt; 0 ist, steigt f. Dass der Graph nach oben oder unten verschoben ist, spielt keine Rolle – der Anstieg bleibt gleich. Falle: Der Graph von f′ selbst ist nicht der Graph von f.`);}
+  if(typ===2||typ===3){const K=pick(AG.filter(a=>!a.sattel&&a.ex.length>=(typ===2?1:1))),[a0,a1]=K.x,[y0,y1]=yBereich(K.d,a0,a1);
+    const svg=miniG(K.d,a0,a1,y0,y1,FB.d,{labels:true,w:320,h:230,name:"f′",id:"g"});
+    if(typ===2){const H=K.ex.filter(e=>K.d(e-0.1)>0&&K.d(e+0.1)<0),T=K.ex.filter(e=>K.d(e-0.1)<0&&K.d(e+0.1)>0),art=H.length===1&&(T.length!==1||Math.random()<.5)?"Hochpunkt":"Tiefpunkt",ok=(art==="Hochpunkt"?H:T)[0];
+      const opts=[...new Set([...K.ex,ok+1,ok-1,-ok].map(v=>"x = "+m_(v)))];
+      return mc(`Der Graph zeigt f′ (rot). An welcher Stelle hat f einen ${art}?`,svg,"x = "+m_(ok),opts,`${art==="Hochpunkt"?"f′ wechselt von + nach −":"f′ wechselt von − nach +"} bei x = ${m_(ok)} → ${art} von f.`);}
+    const P=[-Infinity,...K.ex,Infinity],fall=[],steig=[];for(let i=0;i<P.length-1;i++)(K.d(testw(P[i],P[i+1]))<0?fall:steig).push(IV(P[i],P[i+1]));
+    const w=Math.random()<.5,ok=pick(w?fall:steig);
+    return mc(`Der Graph zeigt f′ (rot). In welchem Intervall ${w?"fällt":"steigt"} f streng monoton?`,svg,ok,[...(w?steig:fall),IV(K.ex[0]-1,K.ex[0]+1)],
+      `f ${w?"fällt":"steigt"}, wo f′ ${w?"unterhalb":"oberhalb"} der x-Achse liegt. Achtung: Es zählt nicht, ob f′ steigt oder fällt!`);}
+  if(typ===4)return stimmtAufg();
+  if(typ===5){const T=pick([4,5,6,8]),a=pick([0.2,0.3,0.5]),d=t=>-a*t*(t-T);const[y0,y1]=yBereich(d,0,T+2,0.5);
+    const svg=miniG(d,0,T+2,y0,y1,FB.d,{labels:true,w:320,h:220,name:"h′",id:"dr"});
+    return num(`🦊 Die App der Drohne zeigt nur die Steiggeschwindigkeit h′(t) (in m/s, t in s). Nach wie vielen Sekunden ist die Drohne am höchsten?`,T,"s",
+      `h′ &gt; 0 bis t = ${T} (die Drohne steigt), danach h′ &lt; 0 (sie sinkt). VZW + → − bei t = ${T} → höchster Punkt. Falle: Am Scheitel von h′ steigt sie nur am schnellsten.`,svg);}
+  const g=pick([2,3,4,5]);
+  return mc(`f ist eine ganzrationale Funktion vom Grad ${g}. Welchen Grad hat f′?`,null,String(g-1),[String(g),String(g+1),String(g-2)],`Beim Ableiten sinkt der Grad um 1: Grad ${g} → Grad ${g-1}.`);}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
