@@ -225,7 +225,11 @@ const LEVELS=[
   {nr:4,name:"Monotonie und Ableitungsgraph",spiele:[
     {id:"4a",nr:"4-1",name:"Monotonie",gen:g4a},
     {id:"4b",nr:"4-2",name:"Vorzeichenwechsel",gen:g4b},
-    {id:"4c",nr:"4-3",name:"Ableitungsgraph",gen:g4c}]}];
+    {id:"4c",nr:"4-3",name:"Ableitungsgraph",gen:g4c}]},
+  {nr:5,name:"Tangenten",spiele:[
+    {id:"5a",nr:"5-1",name:"Tangentengleichung",gen:g5a},
+    {id:"5b",nr:"5-2",name:"Vorgegebener Anstieg",gen:g5b},
+    {id:"5c",nr:"5-3",name:"Tangenten im Sachzusammenhang",gen:g5c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -705,6 +709,86 @@ function g4c(lv,idx){const typ=[0,1,2,3,0,4,1,5,2,6][(idx||0)%10];
       `h′ &gt; 0 bis t = ${T} (die Drohne steigt), danach h′ &lt; 0 (sie sinkt). VZW + → − bei t = ${T} → höchster Punkt. Falle: Am Scheitel von h′ steigt sie nur am schnellsten.`,svg);}
   const g=pick([2,3,4,5]);
   return mc(`f ist eine ganzrationale Funktion vom Grad ${g}. Welchen Grad hat f′?`,null,String(g-1),[String(g),String(g+1),String(g-2)],`Beim Ableiten sinkt der Grad um 1: Grad ${g} → Grad ${g-1}.`);}
+
+/* ================= Aufgaben: Tangenten (Level 5) ================= */
+const lin5=(m,n)=>{m=rund(m);n=rund(n);let s=m===0?"":m===1?"x":m===-1?"−x":m_(m)+"x";if(n!==0||!s)s+=s?(n<0?" − ":" + ")+m_(Math.abs(n)):m_(n);return s;};
+const tanWeg=(fx,x0,y0,m,n,dtxt)=>`1. f(${m_(x0)}) = ${m_(y0)} → P(${m_(x0)} | ${m_(y0)}) · 2. f′(x) = ${dtxt} → m = f′(${m_(x0)}) = ${m_(m)} · 3. ${m_(y0)} = ${m_(m)} · ${x0<0?"("+m_(x0)+")":m_(x0)} + n → n = ${m_(n)} · 4. t(x) = ${lin5(m,n)}`;
+/* zufällige Funktion mit Ableitung, ganzzahlige Werte */
+function fun5(lv){
+  if(lv===0){const a=pick([1,-1]),b=rnd(-4,4),c=rnd(-5,5),co=[a,b,c];return{t:poly(co),f:x=>evalP(co,x),d:x=>2*a*x+b,dt:poly([2*a,b]),co};}
+  if(lv===1||Math.random()<.6){const a=pick([1,-1]),b=pick([0,0,1,-1,2,-2,3,-3]),c=rnd(-4,4),e=rnd(-3,3),co=[a,b,c,e];
+    return{t:poly(co),f:x=>evalP(co,x),d:x=>evalP([3*a,2*b,c],x),dt:poly([3*a,2*b,c]),co};}
+  const k=pick([0,1,2]);
+  if(k===0){const b=rnd(-3,3),c=rnd(-3,3);return{t:"½x²"+(b?(b>0?" + ":" − ")+(Math.abs(b)===1?"":Math.abs(b))+"x":"")+(c?(c>0?" + ":" − ")+Math.abs(c):""),f:x=>0.5*x*x+b*x+c,d:x=>x+b,dt:poly([1,b]),even:true};}
+  if(k===1)return{t:"√x",f:x=>Math.sqrt(x),d:x=>0.5/Math.sqrt(x),dt:fr(1,"2√x"),pos:[1,4]};
+  const a=pick([1,2,4]);return{t:(a===1?fr(1,"x"):fr(a,"x")),f:x=>a/x,d:x=>-a/(x*x),dt:"−"+fr(a,"x²"),pos:[1,2,-1,-2].filter(v=>a%(v*v)===0||a===4)};}
+function stelle5(F,lv){if(F.pos)return pick(F.pos);if(F.even)return pick([-2,2,4,-4]);return rnd(-2,2)||1;}
+const miniT=(f,m,x0,y0,x1a,x1b,id)=>{const[y0b,y1b]=yBereich(f,x1a,x1b);const s=miniG(f,x1a,x1b,y0b,y1b,FB.f,{labels:true,w:300,h:220,id});
+  const W=300,H=220,L=12,T=10,X=x=>L+(x-x1a)/(x1b-x1a)*(W-2*L),Y=y=>T+(y1b-y)/(y1b-y0b)*(H-2*T);
+  return s.replace("</svg>",`<line x1="${X(x1a)}" y1="${Y(y0+m*(x1a-x0))}" x2="${X(x1b)}" y2="${Y(y0+m*(x1b-x0))}" stroke="${FB.t||"#E65100"}" stroke-width="2.6" clip-path="url(#mc${id})"/><circle cx="${X(x0)}" cy="${Y(y0)}" r="5" fill="#6A1B9A"/></svg>`);};
+const STIMMT5=[["Die Tangente in P hat den Anstieg f′(x₀).","stimmt"],["Eine Tangente kann den Graphen an einer anderen Stelle schneiden.","stimmt"],
+  ["Für den Anstieg der Tangente setzt man x₀ in f ein.","stimmt nicht"],["Parallele Geraden haben denselben Anstieg.","stimmt"],
+  ["Jede Funktion hat zu jedem Anstieg m einen Punkt mit diesem Anstieg.","stimmt nicht"],["Eine waagerechte Tangente hat den Anstieg 0.","stimmt"],
+  ["Steigung 100 % bedeutet einen Steigungswinkel von 90°.","stimmt nicht"],["Bei m = 1 beträgt der Steigungswinkel 45°.","stimmt"],
+  ["n ist der Schnittpunkt der Tangente mit der x-Achse.","stimmt nicht"],["Mit tanLine darf man im Rechenweg die Tangente berechnen.","stimmt nicht"]];
+const stimmt5=()=>{const s=pick(STIMMT5);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  "Tangente in P(x₀ | f(x₀)): Anstieg m = f′(x₀), n durch Einsetzen von P. Sie berührt in P, kann den Graphen aber woanders schneiden. Parallel heißt gleicher Anstieg. Nicht jeder Anstieg kommt vor. tan α = m: m = 1 → 45°, 100 % sind also 45°, nicht 90°. tanLine nur zur Kontrolle.");};
+
+/* 5-1 Tangentengleichung */
+function g5a(lv,idx){const typ=[0,1,2,0,3,1,4,0,2,5][(idx||0)%10];
+  const F=fun5(lv),x0=stelle5(F,lv),y0=rund(F.f(x0)),m=rund(F.d(x0)),n=rund(y0-m*x0),fx=`f(x) = ${F.t}`;
+  const weg=tanWeg(fx,x0,y0,m,n,F.dt);
+  if(typ===0)return termAufgabe(`Stelle die Gleichung der Tangente an den Graphen von ${fx} an der Stelle x₀ = ${m_(x0)} auf.`,null,"t(x)",x=>m*x+n,`t(x) = ${lin5(m,n)}`,weg);
+  if(typ===1)return num(`${fx}. Berechne den Anstieg der Tangente an der Stelle x₀ = ${m_(x0)}.`,m,"",`f′(x) = ${F.dt} → m = f′(${m_(x0)}) = ${m_(m)}.`);
+  if(typ===2)return num(`Die Tangente an ${fx} im Punkt P(${m_(x0)} | ${m_(y0)}) hat den Anstieg m = ${m_(m)}. Berechne n.`,n,"",`P und m in y = m · x + n einsetzen: ${m_(y0)} = ${m_(m)} · ${x0<0?"("+m_(x0)+")":m_(x0)} + n → n = ${m_(n)}.`);
+  if(typ===3){const G=fun5(0),a=rnd(-1,2),ya=G.f(a),ma=G.d(a),na=ya-ma*a;
+    return mc(`Der Graph zeigt f(x) = ${G.t} mit der Tangente im Punkt P(${m_(a)} | ${m_(ya)}). Welche Gleichung hat die Tangente?`,miniT(G.f,ma,a,ya,a-3,a+3,"t5"+idx),`t(x) = ${lin5(ma,na)}`,
+      [`t(x) = ${lin5(ma,ya)}`,`t(x) = ${lin5(-ma||1,na)}`,`t(x) = ${lin5(ya,na)}`,`t(x) = ${lin5(ma,na+ma)}`],`m = f′(${m_(a)}) = ${m_(ma)} · ${m_(ya)} = ${m_(ma)} · ${a<0?"("+m_(a)+")":m_(a)} + n → n = ${m_(na)}.`);}
+  if(typ===4){ /* lv0: Schnittpunkt mit y-Achse; lv≥1: zweiter Schnittpunkt bei x³ + px + q */
+    if(lv===0){const G=fun5(0),c=G.f(0),mm=G.d(0);return termAufgabe(`Stelle die Gleichung der Tangente an f(x) = ${G.t} im Schnittpunkt mit der y-Achse auf.`,null,"t(x)",x=>mm*x+c,`t(x) = ${lin5(mm,c)}`,`S<sub>y</sub>(0 | ${m_(c)}) · m = f′(0) = ${m_(mm)} · n = f(0) = ${m_(c)} → t(x) = ${lin5(mm,c)}.`);}
+    const p=rnd(-4,2),q=rnd(-3,3),a=pick([1,2,-1,-2]),f=x=>x**3+p*x+q,xs=-2*a;
+    return punktAufgabe(`Die Tangente an f(x) = ${poly([1,0,p,q])} an der Stelle x₀ = ${m_(a)} schneidet den Graphen noch ein zweites Mal. Gib diesen Schnittpunkt an.`,"S",xs,f(xs),
+      `t(x) = ${lin5(3*a*a+p,f(a)-(3*a*a+p)*a)}. f(x) = t(x) → x³ − ${m_(3*a*a)}x + ${m_(2*a**3)} = 0 = (x − ${m_(a)})² · (x ${xs<0?"+ "+m_(-xs):"− "+m_(xs)}) → x = ${m_(xs)}, f(${m_(xs)}) = ${m_(f(xs))}.`);}
+  return stimmt5();}
+
+/* 5-2 Vorgegebener Anstieg */
+function g5b(lv,idx){const typ=[0,1,2,3,0,4,1,5,2,3][(idx||0)%10];
+  if(typ===0){const a=lv===0?pick([1,-1]):pick([1,-1,2,0.5]),xs=rnd(-3,4),b=rnd(-4,4),c=rnd(-5,5),m=rund(2*a*xs+b),co=[a,b,c],y=rund(evalP(co,xs));
+    return punktAufgabe(`In welchem Punkt hat der Graph von f(x) = ${poly(co)} den Anstieg ${m_(m)}?`,"P",xs,y,`f′(x) = ${poly([2*a,b])} = ${m_(m)} → x = ${m_(xs)} · f(${m_(xs)}) = ${m_(y)} → P(${m_(xs)} | ${m_(y)}).`);}
+  if(typ===1){const k=rnd(1,3),p=pick([-3,0,3,-6]),q=rnd(-4,4),m=3*k*k+p,co=[1,0,p,q],f=x=>evalP(co,x),s=pick([1,-1]);
+    return punktAufgabe(`f(x) = ${poly(co)} hat an zwei Stellen den Anstieg ${m_(m)}. Gib den Punkt mit ${s>0?"positiver":"negativer"} x-Koordinate an.`,"P",s*k,f(s*k),
+      `f′(x) = ${poly([3,0,p])} = ${m_(m)} → 3x² = ${m_(3*k*k)} → x² = ${k*k} → x = ±${k}. f(${m_(s*k)}) = ${m_(f(s*k))}.`);}
+  if(typ===2){const a=pick([1,-1]),b=rnd(-4,4),c=rnd(-3,3),xs=rnd(-2,4),m=2*a*xs+b,g0=rnd(-5,5),co=[a,b,c];
+    return num(`Die Tangente an f(x) = ${poly(co)} soll parallel zur Geraden g(x) = ${lin5(m,g0)} sein. An welcher Stelle x berührt sie den Graphen?`,xs,"",
+      `Parallel → gleicher Anstieg ${m_(m)}. f′(x) = ${poly([2*a,b])} = ${m_(m)} → x = ${m_(xs)}.`);}
+  if(typ===3){const p=pick([1,2,3,-3,-6]),art=rnd(0,2),mmin=p,m=art===0?mmin-rnd(1,4):art===1?mmin:mmin+3*pick([1,4]),ok=["keinen Punkt","genau einen Punkt","zwei Punkte"][art];
+    return mc(`Wie viele Punkte mit dem Anstieg ${m_(m)} hat der Graph von f(x) = ${poly([1,0,p,0])}?`,null,ok,["keinen Punkt","genau einen Punkt","zwei Punkte"],
+      `f′(x) = 3x² ${p<0?"− "+(-p):"+ "+p} = ${m_(m)} → 3x² = ${m_(m-p)}. ${art===0?"Negativ → keine Lösung (Falle 2): Der kleinste Anstieg ist "+m_(p)+".":art===1?"x = 0 → genau ein Punkt.":"Positiv → zwei Lösungen ±."}`);}
+  if(typ===4){const k=rnd(1,4),m=lv===0?0:rnd(-3,3),a=3*k*k-m;
+    return num(`Für welchen Wert von a hat f(x) = x³ − ax an der Stelle ${k} den Anstieg ${m_(m)}?`,a,"",`f′(x) = 3x² − a → f′(${k}) = ${3*k*k} − a = ${m_(m)} → a = ${m_(a)}.`);}
+  return stimmt5();}
+
+/* 5-3 Sachzusammenhang */
+function g5c(lv,idx){const typ=[0,1,2,3,4,5,2,0,4,1][(idx||0)%10];
+  if(typ===0){const m=pick([0.05,0.08,0.12,0.15,0.2,0.25,0.3,0.4,1,1.5]),r=Math.random()<.5;
+    return r?num(`Eine Tangente an ein Straßenprofil hat den Anstieg m = ${m_(m)}. Wie viel Prozent Steigung sind das?`,rund(100*m),"%",`m = ${m_(m)} → ${m_(rund(100*m))} m Höhe auf 100 m → ${m_(rund(100*m))} %.`)
+      :num(`Ein Schild zeigt ${m_(rund(100*m))} % Steigung. Welchen Anstieg m hat die Straße?`,m,"",`${m_(rund(100*m))} % = ${m_(rund(100*m))} m auf 100 m → m = ${m_(m)}.`);}
+  if(typ===1){const m=pick([0.2,0.3,0.4,0.5,0.6,0.8,1,1.2,1.5,2,3]),a=Math.round(Math.atan(m)*180/Math.PI);
+    return num(`Eine Rampe hat an einer Stelle den Anstieg m = ${m_(m)}. Berechne den Steigungswinkel (ganze Grad).`,a,"°",`tan α = ${m_(m)} → α = tan⁻¹(${m_(m)}) ≈ ${m_(a)}°.`);}
+  if(typ===2){const a=pick([-0.5,-0.25,-1]),k=pick([2,3,4]),b=-2*a*k,c=rnd(1,4),x=rnd(0,k-1),m=rund(2*a*x+b),co=[a,b,c];
+    return num(`Ein Wanderweg hat das Höhenprofil h(x) = ${poly(co)} (x in km, h(x) in 100 m). Wie viel Prozent Steigung hat der Weg bei km ${x}?`,rund(10*m),"%",
+      `h′(x) = ${poly([2*a,b])} → h′(${x}) = ${m_(m)} → ${m_(rund(100*m))} m Höhe auf 1000 m → ${m_(rund(10*m))} %.`);}
+  if(typ===3){const[a,L]=pick([[0.25,2],[0.3,1.5],[0.2,2],[0.4,1.5],[0.5,1]]),m=rund(2*a*L),w=Math.round(Math.atan(m)*180/Math.PI);
+    return num(`🦊 Die Skater-Rampe des Fuchses hat das Profil r(x) = ${m_(a)}x² (0 ≤ x ≤ ${m_(L)}; in m). Unter welchem Winkel fliegt er am Ende ab (ganze Grad)?`,w,"°",
+      `r′(x) = ${m_(2*a)}x → r′(${m_(L)}) = ${m_(m)} → tan α = ${m_(m)} → α ≈ ${w}°.`);}
+  if(typ===4){const a=pick([0.1,0.2,0.05]),x0=pick([1,2,3,4]),m=rund(2*a*x0),n=rund(-a*x0*x0),qx=x0+pick([2,3,4,5]),hit=Math.random()<.5,qy=rund(m*qx+n+(hit?0:pick([0.5,-0.4,1]))),ok=hit?"Ja, die Hütte wird angestrahlt.":"Nein, der Lichtkegel verfehlt die Hütte.";
+    return mc(`🦊 Von oben gesehen verläuft eine Straße entlang s(x) = ${m_(a)}x². Das Auto des Fuchses steht bei x₀ = ${x0}, die Scheinwerfer leuchten entlang der Tangente. Wird die Hütte Q(${m_(qx)} | ${m_(qy)}) angestrahlt?`,null,ok,["Ja, die Hütte wird angestrahlt.","Nein, der Lichtkegel verfehlt die Hütte."],
+      `P(${x0} | ${m_(rund(a*x0*x0))}) · m = s′(${x0}) = ${m_(m)} · t(x) = ${lin5(m,n)} · Punktprobe: t(${m_(qx)}) = ${m_(rund(m*qx+n))} ${hit?"=":"≠"} ${m_(qy)}.`);}
+  /* typ 5: Stelle mit vorgegebener Steigung (Parabelprofil) */
+  const a=pick([-0.5,-0.25]),k=pick([4,6]),b=-2*a*k,c=rnd(1,3),p=pick([10,20,30,40,50]).valueOf(),m=p/10,x=rund((m-b)/(2*a));
+  if(x<0||x>=k)return g5c(lv,(idx||0)+1);
+  return num(`Ein Radweg hat das Höhenprofil h(x) = ${poly([a,b,c])} (x in km, h(x) in 100 m). Bei welchem km beträgt die Steigung genau ${p} %?`,x,"km",
+    `${p} % → ${p*10} m auf 1000 m → h′(x) = ${m_(m)}. h′(x) = ${poly([2*a,b])} = ${m_(m)} → x = ${m_(x)}.`);}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
