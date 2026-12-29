@@ -237,7 +237,11 @@ const LEVELS=[
   {nr:7,name:"e-Funktion, Produkt- und Kettenregel",spiele:[
     {id:"7a",nr:"7-1",name:"e-Funktion",gen:g7a},
     {id:"7b",nr:"7-2",name:"Produktregel",gen:g7b},
-    {id:"7c",nr:"7-3",name:"Kettenregel und Anwendungen",gen:g7c}]}];
+    {id:"7c",nr:"7-3",name:"Kettenregel und Anwendungen",gen:g7c}]},
+  {nr:8,name:"Funktionsuntersuchung komplett",spiele:[
+    {id:"8a",nr:"8-1",name:"Ohne Ableitung",gen:g8a},
+    {id:"8b",nr:"8-2",name:"Komplett und Skizze",gen:g8b},
+    {id:"8c",nr:"8-3",name:"e-Funktionen und Anwendungen",gen:g8c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -1014,6 +1018,121 @@ function g7c(lv,idx){const typ=lv===0?[0,1,2,3,4,0,1,5,2,9][(idx||0)%10]:[0,1,2,
     return tA7(`Bilde die Ableitung von f(x) = x · ${EX7(kx7(k))}.`,"f′(x)",x=>(1+k*x)*Math.exp(k*x),loes,
       `Produktregel und Kettenregel: u = x, v = e<sup>${kx7(k)}</sup> → u′ = 1, v′ = ${m_(k)} · e<sup>${kx7(k)}</sup> → ${loes.slice(8)}.`,`(1+${k}x)e^(${k}x)`);}
   return stimmt7();}
+
+/* ================= Aufgaben: Funktionsuntersuchung komplett (Level 8) ================= */
+const LIM8=(v,a,f)=>`lim<sub>x→${v}</sub> ${f||"f(x)"} = ${a}`;
+const AS8="achsensymmetrisch zur y-Achse",PS8="punktsymmetrisch zum Koordinatenursprung",KS8="keine dieser Symmetrien";
+const END8=(r,l)=>`${LIM8("∞",r)} ; ${LIM8("−∞",l)}`;
+const ALLE_END=[END8("∞","∞"),END8("−∞","−∞"),END8("∞","−∞"),END8("−∞","∞")];
+const minus8=co=>{const g=co.length-1;return co.map((c,i)=>(g-i)%2?-c:c);};          /* Koeffizienten von f(−x) */
+const neg8=co=>co.map(c=>c===0?0:-c);
+const IVW=(lo,hi)=>`W = ${lo===null?"(−∞":"["+m_(lo)}; ${hi===null?"∞)":m_(hi)+"]"}`;
+/* n Zahlen eingeben, Reihenfolge wie beschriftet */
+function felder8(q,labs,soll,ex,loes,tol,svg){return{q,svg:svg||null,form:`<div class="termzeile" style="gap:12px">${labs.map(l=>`<span class="nl">${l}</span><input class="fx" inputmode="decimal" autocomplete="off">`).join("")}</div><p class="klein" style="font-size:.95rem;color:#444;margin:0">Komma oder Punkt</p>`,
+  check:v=>v.map((x,i)=>Math.abs(zahl(x)-soll[i])<=(tol||0)+1e-9),loes,ex,kat:q};}
+const STIMMT8=[["x<sup>3</sup> − 3x + 2 ist punktsymmetrisch zum Koordinatenursprung.","stimmt nicht"],["Jede ganzrationale Funktion 3. Grades hat den Wertebereich ℝ.","stimmt"],
+  ["Jede ganzrationale Funktion 4. Grades hat den Wertebereich ℝ.","stimmt nicht"],["Gilt f(−x) = f(x), ist der Graph achsensymmetrisch zur y-Achse.","stimmt"],
+  ["Für das Verhalten im Unendlichen entscheidet die höchste Potenz.","stimmt"],["Für das Verhalten im Unendlichen entscheidet das absolute Glied.","stimmt nicht"],
+  ["√x hat den Definitionsbereich D = [0; ∞).","stimmt"],["x⁻² hat den Definitionsbereich D = ℝ.","stimmt nicht"],
+  ["An einem Hochpunkt wechselt die Monotonie von sms zu smf.","stimmt"],["x<sup>5</sup> · e<sup>−x</sup> geht für x → ∞ gegen 0.","stimmt"],
+  ["Bei f(−x) = −f(x) ist der Graph achsensymmetrisch zur y-Achse.","stimmt nicht"],["Im Sachzusammenhang ist der Definitionsbereich oft eingeschränkt.","stimmt"]];
+const stimmt8=()=>{const s=pick(STIMMT8);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  "f(−x) = f(x): achsensymmetrisch, f(−x) = −f(x): punktsymmetrisch, das absolute Glied zählt als x⁰ (gerade). Die höchste Potenz entscheidet im Unendlichen, gegen e<sup>−x</sup> verliert jede Potenz. Grad ungerade: W = ℝ, Grad gerade: W beginnt oder endet beim höchsten bzw. tiefsten Punkt. √x: D = [0; ∞), x⁻²: D = ℝ ohne 0.");};
+/* zufällige Funktion mit bekannter Symmetrie: art 0 = gerade, 1 = ungerade, 2 = keine */
+function sym8(art,lv){const a=lv===0?1:pick([1,-1,2,-2]),b=pick([1,2,3,4,5,-1,-2,-3,-4,-5]),c=pick([1,2,3,4,-1,-2,-3,-4]);
+  if(art===0)return pick([[a,0,b,0,c],[a,0,b,0,0],[a,0,c]]);
+  if(art===1)return pick(lv===2?[[a,0,b,0,c,0],[a,0,b,0]]:[[a,0,b,0]]);
+  return pick(lv===0?[[a,0,b,c],[a,b,0,0]]:[[a,0,b,c],[a,0,0,b,0],[a,b,0,c]]);}
+const symName=["achsen","punkt","keine"].map((_,i)=>[AS8,PS8,KS8][i]);
+function symArt(co){const m=minus8(co);return m.every((c,i)=>c===co[i])?0:m.every((c,i)=>c===-co[i])?1:2;}
+/* biquadratisch mit ganzzahligen Punkten: s·(x⁴ − 2b²x²) + c */
+function biq8(lv){const s=lv===0?1:pick([1,-1]),b=lv===0?pick([1,2]):pick([1,2,3]),c=rnd(-5,8),co=[s,0,-2*s*b*b,0,c];return{s,b,c,co,ye:c-s*b**4};}
+/* kubisch mit ganzzahligem H, T und W */
+function kub8(lv){let xw=rnd(-2,2);const d=pick([1,2]),a=lv===0?1:pick([1,-1]),e=rnd(-4,4),co=[a,-3*a*xw,3*a*(xw*xw-d*d),e],f=x=>evalP(co,x);
+  return{co,f,a,p:xw-d,q:xw+d,xw,yw:f(xw),H:a>0?xw-d:xw+d,T:a>0?xw+d:xw-d,d1:[3*a,-6*a*xw,3*a*(xw*xw-d*d)],d2:[6*a,-6*a*xw]};}
+
+/* 8-1 Ohne Ableitung */
+function g8a(lv,idx){const typ=[0,1,2,3,4,5,0,1,6,7][(idx||0)%10];
+  if(typ===0){const co=sym8(((idx||0)+rnd(0,2))%3,lv),i=symArt(co),m=minus8(co);
+    return mc(`Welche Symmetrie hat der Graph von f(x) = ${poly(co)}?`,null,symName[i],symName,
+      `f(−x) = ${poly(m)}. Zum Vergleich: −f(x) = ${poly(neg8(co))}. → ${i===0?"f(−x) = f(x)":i===1?"f(−x) = −f(x)":"weder f(x) noch −f(x)"} → ${symName[i]}.`);}
+  if(typ===1){const g=pick(lv===0?[2,3,4]:[3,4,5]),a=pick(lv===0?[1,-1]:[1,-1,2,-2,-3,0.5]),co=[a];for(let k=0;k<g;k++)co.push(rnd(-5,5));if(lv===2&&co[1]===0)co[1]=5;
+    const r=a>0?"∞":"−∞",l=(a>0)===(g%2===0)?"∞":"−∞";
+    return mc(`Wie verhält sich f(x) = ${poly(co)} im Unendlichen?`,null,END8(r,l),ALLE_END,
+      `Die höchste Potenz entscheidet: ${poly([a,...Array(g).fill(0)])}. Grad ${g} ist ${g%2?"ungerade → Enden entgegengesetzt":"gerade → beide Enden gleich"}, Vorzeichen ${a>0?"+":"−"} → ${END8(r,l)}.`);}
+  if(typ===2){const r=lv===0?rnd(1,6):rnd(2,9),a=lv===0?1:pick([1,-1,2]);
+    if(lv<2)return nullAufgabe(`Berechne ohne CAS die Nullstellen von f(x) = ${poly([a,0,-a*r*r,0])}.`,[-r,0,r],`x ausklammern: ${a===1?"":a===-1?"−":m_(a)}x · (x² − ${r*r}) = 0 → x = 0 oder x² = ${r*r} | √ → x = ±${r}.`);
+    return nullAufgabe(`Berechne ohne CAS die Nullstellen von f(x) = ${poly([a,0,-a*r*r,0,0])}.`,[-r,0,r],`x² ausklammern: ${a===1?"":a===-1?"−":m_(a)}x² · (x² − ${r*r}) = 0 → x = 0 oder x² = ${r*r} | √ → x = ±${r}.`);}
+  if(typ===3){const c=pick([1,2,3,4,5]),k=lv===0?rnd(0,1):rnd(0,3);
+    const P=[[`f(x) = √x + ${c}`,"D = [0; ∞)",`Unter der Wurzel steht x. Es darf nicht negativ sein → D = [0; ∞).`],[`f(x) = x⁻² + ${c}`,"D = ℝ ohne 0",`x⁻² = 1 : x² und durch 0 darf man nicht dividieren → D = ℝ ohne 0.`],
+      [`f(x) = √(x − ${c})`,`D = [${c}; ∞)`,`x − ${c} ≥ 0 → x ≥ ${c} → D = [${c}; ∞).`],[`f(x) = x³ − ${c===1?"":c}x`,"D = ℝ",`Eine ganzrationale Funktion ist für alle reellen Zahlen definiert → D = ℝ.`]][k];
+    return mc(`Welchen Definitionsbereich hat ${P[0]}?`,null,P[1],["D = ℝ","D = [0; ∞)","D = ℝ ohne 0",`D = [${c}; ∞)`],P[2]);}
+  if(typ===4){const k=rnd(0,lv===0?1:3),T=[["e<sup>−x</sup>","0","∞"],["(e<sup>x</sup> − 1)","∞","−1"],["x · e<sup>x</sup>","∞","0"],["x² · e<sup>−x</sup>","0","∞"]][k],v=rnd(0,1),ok=v?T[1]:T[2];
+    return mc(`Bestimme ${LIM8(v?"∞":"−∞","?",T[0])}`.replace(" = ?","."),null,ok,["0","∞","−∞","−1","1"].filter(o=>o!=="−1"||k===1),
+      `Für x → ∞ wird e<sup>x</sup> riesig und e<sup>−x</sup> geht gegen 0. Für x → −∞ ist es umgekehrt. Gegen eine Potenz von x gewinnt immer die e-Funktion → ${LIM8(v?"∞":"−∞",ok,T[0])}.`);}
+  if(typ===5){const G=[[[1,0,-3,0,0],"x⁴"],[[1,0,-3,0],"x³"],[[-1,0,3,2],"−x³"],[[-1,0,3,0,1],"−x⁴"],[[1,0,-3,2],"x³"],[[1,0,-2,0,1],"x⁴"]],k=rnd(0,5),f=x=>evalP(G[k][0],x);
+    const mehr=shuffle(G.filter((_,i)=>i!==k&&!(k===1&&i===4&&lv===0)&&!(k===4&&i===1&&lv===0))).slice(0,3).map(g=>"f(x) = "+poly(g[0]));
+    return mc("Welcher Term gehört zum Graphen?",miniG(f,-2.4,2.4,-5,5,FB.f,{labels:true,w:260,h:210,id:"8a"+idx}),"f(x) = "+poly(G[k][0]),mehr,
+      `Enden des Graphen → höchste Potenz ${G[k][1]}. ${symArt(G[k][0])<2?"Der Graph ist "+symName[symArt(G[k][0])]+".":"Der Graph hat keine dieser Symmetrien."} Schnittpunkt mit der y-Achse: f(0) = ${m_(f(0))}.`);}
+  if(typ===6){const co=sym8(lv===0?rnd(0,1):rnd(0,2),lv),m=minus8(co);
+    return termAufgabe(`f(x) = ${poly(co)}. Bilde f(−x) und vereinfache.`,null,"f(−x)",x=>evalP(m,x),`f(−x) = ${poly(m)}`,`−x in Klammern einsetzen: Bei geraden Exponenten bleibt das Vorzeichen, bei ungeraden dreht es sich um → f(−x) = ${poly(m)} → ${symName[symArt(co)]}.`);}
+  return stimmt8();}
+
+/* 8-2 Komplett und Skizze */
+function g8b(lv,idx){const typ=[0,1,2,3,4,5,6,1,0,7][(idx||0)%10];
+  if(typ===0){const B=biq8(lv),lo=B.s>0?B.ye:null,hi=B.s>0?null:B.ye;
+    return mc(`f(x) = ${poly(B.co)} hat die Extrempunkte (−${B.b} | ${m_(B.ye)}), (0 | ${m_(B.c)}) und (${B.b} | ${m_(B.ye)}). Welchen Wertebereich hat f?`,null,IVW(lo,hi),
+      [B.s>0?IVW(B.c,null):IVW(null,B.c),B.s>0?IVW(null,B.ye):IVW(B.ye,null),"W = ℝ",IVW(Math.min(B.c,B.ye),Math.max(B.c,B.ye))],
+      `Höchste Potenz ${B.s>0?"x⁴ → beide Enden nach oben, tiefster Wert "+m_(B.ye):"−x⁴ → beide Enden nach unten, höchster Wert "+m_(B.ye)} → ${IVW(lo,hi)}.`);}
+  if(typ===1){const K=kub8(lv),h=rnd(0,1),x=h?K.H:K.T;
+    return punktAufgabe(`Berechne den ${h?"Hochpunkt":"Tiefpunkt"} von f(x) = ${poly(K.co)}.`,h?"H":"T",x,K.f(x),
+      `f′(x) = ${poly(K.d1)} = 0 | : ${m_(3*K.a)} → ${poly([1,-(K.p+K.q),K.p*K.q])} = 0 → x₁ = ${m_(K.p)} ; x₂ = ${m_(K.q)}. f″(x) = ${poly(K.d2)} → f″(${m_(x)}) = ${m_(evalP(K.d2,x))} ${h?"&lt; 0 → Hochpunkt":"&gt; 0 → Tiefpunkt"}. f(${m_(x)}) = ${m_(K.f(x))}.`);}
+  if(typ===2){const K=kub8(lv),d=x=>evalP(K.d1,x),ok=monoTxt(d,[K.p,K.q]),falsch=monoTxt(x=>-d(x),[K.p,K.q]);
+    return mc(`f(x) = ${poly(K.co)} hat die Extremstellen ${m_(K.p)} und ${m_(K.q)}. Welche Monotonie stimmt?`,null,ok,[falsch,`${IV(-Infinity,K.xw)}: ${SM(K.a)} · ${IV(K.xw,Infinity)}: ${SM(-K.a)}`,`${IV(-Infinity,Infinity)}: ${SM(K.a)}`],
+      `An jeder Extremstelle wechselt die Monotonie. Höchste Potenz ${K.a>0?"x³ → der Graph kommt von unten: zuerst sms":"−x³ → der Graph kommt von oben: zuerst smf"} → ${ok}.`);}
+  if(typ===3){const K=kub8(lv);
+    return punktAufgabe(`Berechne den Wendepunkt von f(x) = ${poly(K.co)}.`,"W",K.xw,K.yw,
+      `f″(x) = ${poly(K.d2)} = 0 → x<sub>W</sub> = ${m_(K.xw)}. f‴(x) = ${m_(6*K.a)} ≠ 0 → Wendepunkt. f(${m_(K.xw)}) = ${m_(K.yw)}.`);}
+  if(typ===4){let K;do{K=kub8(lv);}while(K.q-K.p!==2||Math.abs(K.f(K.p))>5||Math.abs(K.f(K.q))>5);const x0=K.p-1.5,x1=K.q+1.5,ys=[K.f(K.p),K.f(K.q)],y0=Math.min(0,...ys)-2,y1=Math.max(0,...ys)+2,xa=Math.min(-1,Math.floor(x0)),xb=Math.max(1,Math.ceil(x1));
+    const bild=(f,i)=>miniG(f,xa,xb,y0,y1,FB.f,{labels:true,w:230,h:180,id:"8b"+idx+"_"+i});
+    const mitte=(ys[0]+ys[1])/2;
+    return mc(`f hat ${pkt("H",K.H,K.f(K.H))}, ${pkt("T",K.T,K.f(K.T))} und ${pkt("W",K.xw,K.yw)}. Welche Skizze passt?`,null,bild(K.f,0),[bild(x=>2*mitte-K.f(x),1),bild(x=>K.f(x+1),2),bild(x=>K.f(x)+2,3)],
+      `Punkte eintragen: ${pkt("H",K.H,K.f(K.H))}, ${pkt("T",K.T,K.f(K.T))}, ${pkt("W",K.xw,K.yw)}. Dann die Kurve zeichnen – nur eine Skizze geht genau durch alle drei Punkte.`);}
+  if(typ===5){const B=biq8(lv),x=B.b;
+    return felder8(`f(x) = ${poly(B.co)} ist achsensymmetrisch zur y-Achse und hat den ${B.s>0?"Tiefpunkt":"Hochpunkt"} (${x} | ${m_(B.ye)}). Gib den gespiegelten Extrempunkt an.`,["x =","y ="],[-x,B.ye],
+      `Spiegeln an der y-Achse: x wechselt das Vorzeichen, y bleibt → (−${x} | ${m_(B.ye)}).`,`(−${x} | ${m_(B.ye)})`);}
+  if(typ===6){const k=lv===0?1:pick([1,2,3]),s=lv===0?rnd(0,1):rnd(0,2),kt=k===1?"2√x":2*k+"√x",q=`f(x) = x − ${kt}, D = [0; ∞).`;
+    const weg=`f′(x) = 1 − ${k===1?"1":k} : √x = 0 → √x = ${k} → x = ${k*k}. f(${k*k}) = ${k*k} − ${2*k} · ${k} = ${m_(-k*k)} → T(${k*k} | ${m_(-k*k)}).`;
+    if(s===0)return nullAufgabe(`${q} Berechne die Nullstellen.`,[0,4*k*k],`√x ausklammern: √x · (√x − ${2*k}) = 0 → √x = 0 oder √x = ${2*k} → x = 0 oder x = ${4*k*k}.`);
+    if(s===1)return punktAufgabe(`${q} Berechne den Tiefpunkt.`,"T",k*k,-k*k,weg);
+    return mc(`${q} Welchen Wertebereich hat f?`,null,IVW(-k*k,null),["W = ℝ","W = [0; ∞)",IVW(null,-k*k)],`${weg} Nach oben unbegrenzt → ${IVW(-k*k,null)}.`);}
+  return stimmt8();}
+
+/* 8-3 e-Funktionen und Anwendungen */
+const KTX8=[["🦊 Zuschauer im Livestream des Fuchses","Hundert Zuschauer","Stunden"],["Downloads einer neuen App","Tausend Downloads pro Tag","Tagen"],["Besucher auf dem Schulfest","Zehnergruppen","Stunden"]];
+function g8c(lv,idx){const typ=[0,1,2,3,4,5,6,1,3,7][(idx||0)%10];
+  if(typ===0){const n=rnd(1,lv===0?3:5),k=rnd(0,1),mt=n===1?"x":"x"+SUPZ[n],t=k?`${mt} · ${EX7("x")}`:`${mt} · ${EX7("−x")}`,seite=k?"−∞":"∞";
+    return mc(`Bestimme lim<sub>x→${seite}</sub> ${t}.`,null,"0",["∞","−∞",String(n)].concat(n===1?["1"]:[]).filter(o=>o!=="0"),`Die e-Funktion gewinnt gegen jede Potenz von x: ${EX7(k?"x":"−x")} geht für x → ${seite} so schnell gegen 0, dass auch das Produkt gegen 0 geht.`);}
+  if(typ===1){const a=lv===0?rnd(-3,3):rnd(-6,6),s=lv===0?1:pick([1,-1]),u=`(x${a?vz7(a):""})`;
+    if(s>0){const x=-a-1;return num(`Berechne ohne CAS die Extremstelle von f(x) = ${a?u:"x"} · ${EX7("x")}.`,x,"",`f′(x) = (x${a+1?vz7(a+1):""}) · e<sup>x</sup> = 0. e<sup>x</sup> wird nie 0 → x = ${m_(x)} (Tiefpunkt).`);}
+    const x=1-a;return num(`Berechne ohne CAS die Extremstelle von f(x) = ${a?u:"x"} · ${EX7("−x")}.`,x,"",`Produkt- und Kettenregel: f′(x) = (${m_(1-a)} − x) · e<sup>−x</sup> = 0. e<sup>−x</sup> wird nie 0 → x = ${m_(x)} (Hochpunkt).`);}
+  if(typ===2){const k=pick(lv===0?[1]:[1,2,0.5]),xe=2/k,ye=r27(xe*xe*Math.exp(-2)),ks=k===1?"":m_(k);
+    const o=rnd(0,1);if(o)return mc(`f(x) = x² · ${EX7("−"+ks+"x")} hat T(0 | 0) und ${pkt("H",xe,ye)} (gerundet). Welchen Wertebereich hat f?`,null,"W = [0; ∞)",["W = ℝ",IVW(0,ye),IVW(null,ye)],`lim<sub>x→−∞</sub> f(x) = ∞, also nach oben unbegrenzt. x² und die e-Funktion sind nie negativ, tiefster Wert 0 → W = [0; ∞).`);
+    return num(`f(x) = x² · ${EX7("−"+ks+"x")}. Berechne die x-Koordinate des Hochpunkts.`,xe,"",`f′(x) = (2x − ${ks}x²) · e<sup>−${ks}x</sup> = x · (2 − ${ks}x) · e<sup>−${ks}x</sup> = 0 → x = 0 (Tiefpunkt) oder x = ${m_(xe)} (Hochpunkt).`);}
+  if(typ===3){const L=pick([3,6,9]),s=pick(lv===0?[1]:[1,2]),C=pick(KTX8),tm=L/3,ym=s*tm*(tm-L)**2,co=[s,-2*s*L,s*L*L,0],f=poly(co).replace(/x/g,"t");
+    const kopf=`${C[0]}: N(t) = ${f}, D = [0; ${L}] (t in ${C[2]}, N in ${C[1]}).`,o=lv===0?rnd(0,1):rnd(0,2);
+    const weg=`N′(t) = ${poly([3*s,-4*s*L,s*L*L]).replace(/x/g,"t")} = 0 → t₁ = ${tm} ; t₂ = ${L} (Rand). N″(${tm}) = ${m_(6*s*tm-4*s*L)} &lt; 0 → Hochpunkt. N(${tm}) = ${m_(ym)}.`;
+    if(o===0)return num(`${kopf} Wann ist N(t) am größten?`,tm,C[2].replace("Tagen","Tage"),weg);
+    if(o===1)return felder8(`${kopf} Gib den Wertebereich an: W = [a; b].`,["a =","b ="],[0,ym],`${weg} Ränder: N(0) = 0 und N(${L}) = 0 → W = [0; ${m_(ym)}].`,`W = [0; ${m_(ym)}]`);
+    return num(`${kopf} Wann nimmt N(t) am schnellsten ab?`,2*tm,C[2].replace("Tagen","Tage"),`N″(t) = ${poly([6*s,-4*s*L]).replace(/x/g,"t")} = 0 → t = ${2*tm}. N‴(t) = ${6*s} ≠ 0 → Wendestelle, dort ist N′ am kleinsten.`);}
+  if(typ===4){const a=lv===0?pick([1,2,3]):pick([1,2,3,4,5]),o=num(`Bestimme mit dem CAS die Wendestelle von f(x) = (x + ${a}) · ${EX7("−x")}.`,2-a,"",
+      `CAS: solve(diff((x+${a})·e^(−x), x, 2) = 0, x) → x = ${m_(2-a)}. (f″(x) = ${a===2?"x":"(x"+vz7(a-2)+")"} · e<sup>−x</sup>)`);return o;}
+  if(typ===5){const [a,k,kt]=pick([[20,0.5,"0,5"],[30,0.5,"0,5"],[40,0.25,"0,25"],[50,0.2,"0,2"]]),te=1/k,ymax=a*te/Math.E;
+    if(lv===0||Math.random()<.5)return num(`🦊 Klicks auf das neue Fuchs-Video: K(t) = ${a}t · ${EX7("−"+kt+"t")} (t in Tagen, K in Tausend pro Tag). Nach wie vielen Tagen gibt es die meisten Klicks pro Tag?`,te,"Tage",`K′(t) = (${a} − ${m_(rund(a*k))}t) · e<sup>−${kt}t</sup> = 0 → t = ${m_(te)} → Hochpunkt.`);
+    const y=r27(ymax),o=num(`🦊 Klicks auf das neue Fuchs-Video: K(t) = ${a}t · ${EX7("−"+kt+"t")} (t in Tagen, K in Tausend pro Tag). Wie viele Tausend Klicks pro Tag sind es höchstens? (2 Nachkommastellen)`,y,"Tausend",`K′(t) = 0 → t = ${m_(te)} → K(${m_(te)}) = ${m_(a*te)} · e<sup>−1</sup> ≈ ${m_(y)}.`);o.tol=0.011;return o;}
+  if(typ===6){const c=pick([2,3,4,5,-2,-3]);
+    return mc(`Welche Symmetrie hat der Graph von f(x) = ${kf7(c,EX7("−x²"))}?`,null,AS8,symName,`f(−x) = ${kf7(c,"e<sup>−(−x)²</sup>")} = ${kf7(c,EX7("−x²"))} = f(x), denn (−x)² = x² → ${AS8}.`);}
+  return stimmt8();}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
