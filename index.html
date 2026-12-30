@@ -241,7 +241,11 @@ const LEVELS=[
   {nr:8,name:"Funktionsuntersuchung komplett",spiele:[
     {id:"8a",nr:"8-1",name:"Ohne Ableitung",gen:g8a},
     {id:"8b",nr:"8-2",name:"Komplett und Skizze",gen:g8b},
-    {id:"8c",nr:"8-3",name:"e-Funktionen und Anwendungen",gen:g8c}]}];
+    {id:"8c",nr:"8-3",name:"e-Funktionen und Anwendungen",gen:g8c}]},
+  {nr:9,name:"Funktionen mit Parameter",spiele:[
+    {id:"9a",nr:"9-1",name:"Was macht das a?",gen:g9a},
+    {id:"9b",nr:"9-2",name:"Rechnen mit a",gen:g9b},
+    {id:"9c",nr:"9-3",name:"Welches a passt?",gen:g9c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -1133,6 +1137,83 @@ function g8c(lv,idx){const typ=[0,1,2,3,4,5,6,1,3,7][(idx||0)%10];
   if(typ===6){const c=pick([2,3,4,5,-2,-3]);
     return mc(`Welche Symmetrie hat der Graph von f(x) = ${kf7(c,EX7("−x²"))}?`,null,AS8,symName,`f(−x) = ${kf7(c,"e<sup>−(−x)²</sup>")} = ${kf7(c,EX7("−x²"))} = f(x), denn (−x)² = x² → ${AS8}.`);}
   return stimmt8();}
+
+/* ================= Aufgaben: Funktionen mit Parameter (Level 9) ================= */
+const F9="f<sub>a</sub>",A9=k=>k===1?"a":k===-1?"−a":m_(k)+"a";
+const ersA=(s,a)=>String(s).replace(/^.*=/,"").replace(/[aA]/g,"("+a+")");
+/* Term mit x und a eingeben: Vergleich für mehrere Werte von a */
+function termA(q,name,soll,loes,ex){return{q,svg:null,form:`<div class="termzeile"><span class="tl">${name} =</span><input class="fx term" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>${tasten().replace('data-ins="e">e<','data-ins="a">a<')}`,
+  check:v=>[["0.7","1.9","-1.3"].every(a=>{let g;try{g=parseTerm(ersA(soll,a));}catch(e){return false;}return String(v[0]).trim()!==""&&gleich(ersA(v[0],a),g,false);})],loes,ex,kat:q+loes,
+  tipp:v=>{try{parseTerm(ersA(v[0],"2"));return"";}catch(e){return"Die Eingabe ist nicht lesbar – prüfe Klammern und Zeichen.";}}};}
+const WIRK=["verschiebt in y-Richtung","verschiebt in x-Richtung","streckt oder staucht in y-Richtung","verändert die Form des Graphen"];
+const STIMMT9=[["(a³)′ = 3a², wenn nach x abgeleitet wird.","stimmt nicht"],["Beim Ableiten nach x wird a wie eine Zahl behandelt.","stimmt"],["Bei f(x) + a bleiben die Extremstellen gleich.","stimmt"],["(x − 3)² ist um 3 nach links verschoben.","stimmt nicht"],
+  ["Extremstelle bei x = 2 bedeutet "+F9+"(2) = 0.","stimmt nicht"],["Extremstelle bei x = 2 bedeutet "+F9+"′(2) = 0.","stimmt"],["6a ist für jedes a positiv.","stimmt nicht"],["Ein Parameter darf auch negativ oder 0 sein.","stimmt"],
+  ["x³ + a ist für jedes a punktsymmetrisch zum Koordinatenursprung.","stimmt nicht"],["x³ − a · x ist für jedes a punktsymmetrisch zum Koordinatenursprung.","stimmt"],["Bei a · f(x) mit a &gt; 0 bleiben die Nullstellen gleich.","stimmt"],["Wendestelle bei x = 1 bedeutet "+F9+"″(1) = 0.","stimmt"]];
+const stimmt9=()=>{const s=pick(STIMMT9);return mc(`Stimmt das? ${s[0]}`,null,s[1],["stimmt","stimmt nicht"],
+  `a ist eine feste Zahl, auch negativ oder 0. Ihre Ableitung nach x ist 0. f(x) + a verschiebt nach oben oder unten, f(x − a) nach rechts oder links, a · f(x) streckt. Punkt → ${F9}, Extremstelle und Anstieg → ${F9}′, Wendestelle → ${F9}″.`);};
+
+/* 9-1 Was macht das a? */
+function g9a(lv,idx){const typ=[0,1,2,3,4,1,5,6,0,7][(idx||0)%10];
+  if(typ===0){const c=rnd(2,9),i=rnd(0,3),t=pick([[`x³ − ${c}x + a`,`x⁴ − ${c}x² + a`],[`(x − a)² + ${c}`,`(x − a)³ − ${c} · (x − a)`],[`a · (x³ − ${c}x)`,`a · (x² − ${c})`],[`x³ − a · x + ${c}`,`x⁴ − a · x² + ${c}`]][i]);
+    return mc(`Was macht der Parameter a bei ${F9}(x) = ${t}?`,null,WIRK[i],WIRK,[`a steht dahinter: ${F9}(x) = f(x) + a → verschiebt in y-Richtung.`,`a steht bei jedem x an der Klammer: (x − a) → verschiebt in x-Richtung.`,`a steht vor dem ganzen Term: a · f(x) → streckt oder staucht in y-Richtung.`,`a steht mittendrin nur bei einem Summanden → verändert die Form.`][i]);}
+  if(typ===1){const k=rnd(0,2),id="9a"+idx;
+    if(k===0){const a=pick(lv===0?[1,2,3,-1,-2]:[-3,-2,-1,1,2,3]);return num(`Der Graph gehört zu ${F9}(x) = x³ − 3x + a. Bestimme a.`,a,"",`Schnittpunkt mit der y-Achse: ${F9}(0) = a. Ablesen: a = ${m_(a)}.`,miniG(x=>x**3-3*x+a,-3,3,-6,6,FB.f,{labels:true,w:280,h:260,id,sy:1}));}
+    if(k===1){const a=pick([1,2,-1,-2,3]);return num(`Der Graph gehört zu ${F9}(x) = a · (x³ − 3x). Bestimme a.`,a,"",`Für a = 1 liegt bei x = 1 der Wert 1 − 3 = −2. Der Graph hat dort den Wert ${m_(-2*a)} → a = ${m_(-2*a)} : (−2) = ${m_(a)}.`,miniG(x=>a*(x**3-3*x),-3,3,-7,7,FB.f,{labels:true,w:280,h:280,id,sy:1}));}
+    const a=pick([-3,-2,-1,1,2,3]);return num(`Der Graph gehört zu ${F9}(x) = (x − a)² − 2. Bestimme a.`,a,"",`Der Scheitelpunkt liegt bei x = a. Ablesen: a = ${m_(a)}.`,miniG(x=>(x-a)**2-2,-5,5,-3,6,FB.f,{labels:true,w:300,h:260,id,sy:1}));}
+  if(typ===2){const O=["keine Nullstelle","genau eine Nullstelle","genau zwei Nullstellen","genau drei Nullstellen"];
+    if(lv===0||Math.random()<.4){const k=rnd(1,4),a=k*k+pick([-3,-2,-1,0,1,2,3]),n=a>k*k?0:a===k*k?1:2;
+      return mc(`Wie viele Nullstellen hat ${F9}(x) = x² − ${2*k}x + a für a = ${m_(a)}?`,null,O[n],O,`p-q-Formel: x = ${k} ± √(${k*k} − a) = ${k} ± √${a>k*k?"("+m_(k*k-a)+")":m_(k*k-a)} → ${O[n]}.`);}
+    const b=pick([1,2]),g=2*b**3,a=pick(b===1?[-4,-3,-2,-1,0,1,2,3,4]:[-20,-16,-10,0,8,16,20]),n=Math.abs(a)<g?3:Math.abs(a)===g?2:1;
+    return mc(`Wie viele Nullstellen hat ${F9}(x) = x³ − ${3*b*b}x + a für a = ${m_(a)}?`,null,O[n],O,`Extrempunkte: H(−${b} | ${g} + a) und T(${b} | −${g} + a), hier ${pkt("H",-b,g+a)} und ${pkt("T",b,a-g)}. ${n===3?"H liegt über, T unter der x-Achse":n===2?"Ein Extrempunkt liegt genau auf der x-Achse":"Beide Extrempunkte liegen auf derselben Seite der x-Achse"} → ${O[n]}.`);}
+  if(typ===3){const b=lv===0?1:pick([1,2]),g=2*b**3,a=rnd(-9,9)||4,h=rnd(0,1);
+    return num(`${F9}(x) = x³ − ${3*b*b}x + a hat für jedes a den ${h?"Hochpunkt bei x = −"+b:"Tiefpunkt bei x = "+b}. Berechne seine y-Koordinate für a = ${m_(a)}.`,(h?g:-g)+a,"",`${F9}(${h?"−":""}${b}) = ${h?"":"−"}${g} + a → für a = ${m_(a)}: ${m_((h?g:-g)+a)}. Der Graph wird nur in y-Richtung verschoben.`);}
+  if(typ===4){const c=rnd(2,9),k=rnd(0,lv===0?1:3),t=[`x³ − ${c}x + a`,`x³ − a · x`,`a · (x³ − ${c}x) mit a ≠ 0`,`x⁴ − a · x² + ${c}`][k],o=[["die Extremstellen","die Nullstellen","der Schnittpunkt mit der y-Achse","die y-Koordinate des Hochpunkts"],["die Symmetrie","die Anzahl der Extrempunkte","die Nullstellen","die Monotonie"],["die Nullstellen","das Verhalten im Unendlichen","die Monotonie","die y-Koordinaten der Extrempunkte"],["der Schnittpunkt mit der y-Achse","der Wertebereich","die Anzahl der Extrempunkte","die Nullstellen"]][k];
+    return mc(`${F9}(x) = ${t}: Was hängt <b>nicht</b> von a ab?`,null,o[0],o,[`a verschiebt nur nach oben oder unten → die Extremstellen bleiben gleich.`,`${F9}(−x) = −x³ + a · x = −${F9}(x) → für jedes a punktsymmetrisch.`,`a · (x³ − ${c}x) = 0 → x³ − ${c}x = 0 → die Nullstellen bleiben gleich.`,`${F9}(0) = ${c} → der Schnittpunkt mit der y-Achse ist immer (0 | ${c}).`][k]);}
+  if(typ===5){const c=rnd(1,6),n=lv===0?3:pick([3,4]),neg=rnd(0,1),r=neg?"−∞":"∞",l=(!neg)===(n%2===0)?"∞":"−∞";
+    return mc(`Wie verhält sich ${F9}(x) = a · x${SUPZ[n]} + ${c===1?"":c}x für a ${neg?"&lt;":"&gt;"} 0 im Unendlichen?`,null,END8(r,l).replace(/f\(x\)/g,F9+"(x)"),ALLE_END.map(e=>e.replace(/f\(x\)/g,F9+"(x)")),`Die höchste Potenz entscheidet: a · x${SUPZ[n]} mit ${neg?"negativem":"positivem"} Faktor. Grad ${n} ist ${n%2?"ungerade → Enden entgegengesetzt":"gerade → beide Enden gleich"}.`);}
+  if(typ===6){const v=pick([-6,-3,-1,0,0,3,6,12]),O=["zwei Extrempunkte","keinen Extrempunkt, aber einen Sattelpunkt","weder Extrempunkt noch Sattelpunkt"],i=v>0?0:v===0?1:2;
+    return mc(`Was hat der Graph von ${F9}(x) = x³ − a · x für a = ${m_(v)}?`,null,O[i],O,`${F9}′(x) = 3x² − a = 0 → x² = a : 3 = ${m_(v/3)} → ${v>0?"zwei Lösungen mit Vorzeichenwechsel → zwei Extrempunkte":v===0?"x = 0, aber f₀(x) = x³ steigt links und rechts davon → Sattelpunkt":"keine Lösung → überall streng monoton steigend"}.`);}
+  return stimmt9();}
+
+/* 9-2 Rechnen mit a */
+function g9b(lv,idx){const typ=[0,1,2,3,4,5,6,0,7,8][(idx||0)%10],k=rnd(1,lv===0?3:5),k3=rnd(1,lv===2?3:2);
+  if(typ===0){const n=rnd(2,4),c=rnd(2,9),kk=rnd(1,4),z=pick(lv===0?[0,1]:[0,1,2,3]),px=n-1===1?"x":"x"+SUPZ[n-1],pt=n-1===1?"x":"x^"+(n-1);
+    const D=[[`${A9(kk)}x${SUPZ[n]} − ${c}x`,`${kk*n}a*${pt}-${c}`,`${A9(kk*n)}${px} − ${c}`],[`x${SUPZ[n]} + ${c}x − a³`,`${n}${pt}+${c}`,`${n}${px} + ${c}`],[`x${SUPZ[n]} − a²x`,`${n}${pt}-a^2`,`${n}${px} − a²`],[`${A9(kk)}x³ − ${A9(c)}x²`,`${3*kk}a*x^2-${2*c}a*x`,`${A9(3*kk)}x² − ${A9(2*c)}x`]][z];
+    return termA(`Leite nach x ab: ${F9}(x) = ${D[0]}`,F9+"′(x)",D[1],`${F9}′(x) = ${D[2]}`,`a ist eine feste Zahl. ${z===1?"Der Summand a³ enthält kein x → seine Ableitung ist 0. ":""}→ ${F9}′(x) = ${D[2]}.`);}
+  if(typ===1){if(lv===0||Math.random()<.4)return termA(`${F9}(x) = x² − ${A9(k)}x mit a &gt; 0. Eine Nullstelle ist x₁ = 0. Gib die zweite an.`,"x₂",k+"a",`x₂ = ${A9(k)}`,`x ausklammern: x · (x − ${A9(k)}) = 0 → x₁ = 0 oder x₂ = ${A9(k)}.`);
+    const n=rnd(1,3),d=pick([2,4]),m=n+d,p=d,q=m*n;return termA(`${F9}(x) = x² − ${A9(p)}x − ${q}a² mit a &gt; 0. Gib die <b>größere</b> Nullstelle an.`,"x",m+"a",`x = ${A9(m)}`,`p-q-Formel mit p = −${A9(p)} ; q = −${q}a²: x = ${A9(p/2)} ± √(${(p/2)**2===1?"":(p/2)**2}a² + ${q}a²) = ${A9(p/2)} ± ${A9((m+n)/2)} → x = −${A9(n)} oder x = ${A9(m)}.`);}
+  if(typ===2){if(lv===0||Math.random()<.4)return termA(`${F9}(x) = x² − ${A9(2*k)}x. Gib die Extremstelle an.`,"x<sub>E</sub>",k+"a",`x<sub>E</sub> = ${A9(k)}`,`${F9}′(x) = 2x − ${A9(2*k)} = 0 → x<sub>E</sub> = ${A9(k)}.`);
+    return termA(`${F9}(x) = x³ − ${A9(3*k3)}x² mit a &gt; 0. Gib die Stelle des <b>Tiefpunkts</b> an.`,"x<sub>T</sub>",2*k3+"a",`x<sub>T</sub> = ${A9(2*k3)}`,`${F9}′(x) = 3x² − ${A9(6*k3)}x = 3x · (x − ${A9(2*k3)}) = 0 → x = 0 oder x = ${A9(2*k3)}. ${F9}″(${A9(2*k3)}) = ${A9(6*k3)} &gt; 0 → Tiefpunkt.`);}
+  if(typ===3){if(lv<2)return termA(`${F9}(x) = x² − ${A9(2*k)}x hat den Tiefpunkt bei x = ${A9(k)}. Berechne seine y-Koordinate.`,"y",`-${k*k}a^2`,`y = −${k*k===1?"":k*k}a²`,`${F9}(${A9(k)}) = ${k===1?"a²":`(${k}a)²`} − ${A9(2*k)} · ${A9(k)} = ${k*k===1?"":k*k}a² − ${2*k*k}a² = −${k*k===1?"":k*k}a².`);
+    const c=4*k3**3;return termA(`${F9}(x) = x³ − ${A9(3*k3)}x² (a &gt; 0) hat den Tiefpunkt bei x = ${A9(2*k3)}. Berechne seine y-Koordinate.`,"y",`-${c}a^3`,`y = −${c}a³`,`${F9}(${A9(2*k3)}) = (${2*k3}a)³ − ${A9(3*k3)} · (${2*k3}a)² = ${8*k3**3}a³ − ${12*k3**3}a³ = −${c}a³.`);}
+  if(typ===4){const kk=rnd(1,lv===0?3:5);return termA(`${F9}(x) = x³ − ${A9(3*kk)}x². Gib die Wendestelle an.`,"x<sub>W</sub>",kk+"a",`x<sub>W</sub> = ${A9(kk)}`,`${F9}′(x) = 3x² − ${A9(6*kk)}x ; ${F9}″(x) = 6x − ${A9(6*kk)} = 0 → x<sub>W</sub> = ${A9(kk)}. ${F9}‴(x) = 6 ≠ 0.`);}
+  if(typ===5){const c=rnd(2,9),neg=rnd(0,1),m=pick([1,-1]),pos=(m>0)!==!!neg;
+    return mc(`An der Stelle x<sub>E</sub> gilt ${F9}′(x<sub>E</sub>) = 0 und ${F9}″(x<sub>E</sub>) = ${A9(m*c)}. Was liegt für a ${neg?"&lt;":"&gt;"} 0 vor?`,null,pos?"Tiefpunkt":"Hochpunkt",["Hochpunkt","Tiefpunkt","Sattelpunkt"],`Für a ${neg?"&lt;":"&gt;"} 0 ist ${A9(m*c)} ${pos?"&gt;":"&lt;"} 0 → ${pos?"Tiefpunkt":"Hochpunkt"}. Das Vorzeichen von a entscheidet.`);}
+  if(typ===6){const e=A9(2*k3),w=A9(k3),I=(a,b,c)=>`(−∞; 0): ${a} · (0; ${e}): ${b} · (${e}; ∞): ${c}`,neg=rnd(0,1),kk=neg?`−x³ + ${A9(3*k3)}x²`:`x³ − ${A9(3*k3)}x²`,ok=neg?I("smf","sms","smf"):I("sms","smf","sms");
+    return mc(`Welche Monotonie hat ${F9}(x) = ${kk} für a &gt; 0?`,null,ok,[neg?I("sms","smf","sms"):I("smf","sms","smf"),`(−∞; ${w}): ${neg?"smf":"sms"} · (${w}; ∞): ${neg?"sms":"smf"}`,`(−∞; ∞): ${neg?"smf":"sms"}`],`Extremstellen: 0 und ${e}. Höchste Potenz ${neg?"−x³ → zuerst smf":"x³ → zuerst sms"}, an jeder Extremstelle wechselt die Monotonie.`);}
+  if(typ===7){const kk=lv===2?pick([1,2]):1,a=kk===2?-1:pick([-1,-2]),x=2*kk*a,y=-4*(kk*a)**3;
+    return punktAufgabe(`Setze a = ${m_(a)} in ${F9}(x) = x³ − ${A9(3*kk)}x² ein und berechne den Hochpunkt.`,"H",x,y,`f(x) = x³ + ${-3*kk*a}x² → f′(x) = 3x² + ${-6*kk*a}x = 3x · (x + ${-x}) = 0 → x = 0 oder x = ${m_(x)}. f″(${m_(x)}) = ${m_(6*x-6*kk*a)} &lt; 0 → Hochpunkt, f(${m_(x)}) = ${m_(y)}.`);}
+  return stimmt9();}
+
+/* 9-3 Welches a passt? */
+function g9c(lv,idx){const typ=[0,1,2,3,4,5,6,0,6,7][(idx||0)%10],p=pick(lv===0?[1,2,3]:[-3,-2,-1,1,2,3,4]),P=m_(p),Pk=p<0?`(${P})`:P;
+  const G=(s,x,y)=>`${F9}${s}(${m_(x)}) = ${m_(y)}`;
+  if(typ===0){const v=pick([-3,-2,2,4,5,6].filter(v=>v!==p)),k=rnd(0,4),T=[[`Nullstelle bei x = ${P}`,G("",p,0)],[`Extremstelle bei x = ${P}`,G("′",p,0)],[`Wendestelle bei x = ${P}`,G("″",p,0)],[`Der Punkt (${P} | ${m_(v)}) liegt auf dem Graphen`,G("",p,v)],[`Anstieg ${m_(v)} an der Stelle ${P}`,G("′",p,v)]][k];
+    const W=k<3?[G("",p,0),G("′",p,0),G("″",p,0),G("",0,p)]:[G("",p,v),G("",v,p),G("′",p,v),G("′",v,p)];
+    return mc(`Welche Gleichung gehört zur Eigenschaft „${T[0]}“?`,null,T[1],W,`Punkt oder Nullstelle → ${F9}, Extremstelle oder Anstieg → ${F9}′, Wendestelle → ${F9}″. Die Stelle kommt in die Klammer → ${T[1]}.`);}
+  if(typ===1){const a=rnd(-4,5)||3,c=rnd(-5,5),y=p**3-a*p*p+c;return num(`Der Graph von ${F9}(x) = x³ − a · x²${c?vz7(c):""} geht durch P(${P} | ${m_(y)}). Bestimme a.`,a,"",`${F9}(${P}) = ${m_(y)} → ${m_(p**3)} − ${p*p===1?"":p*p}a${c?vz7(c):""} = ${m_(y)} → a = ${m_(a)}.`);}
+  if(typ===2){const n=pick([-4,-3,-2,-1,1,2,3,4].filter(n=>n!==p&&n!==-p)),a=-(p+n);return num(`${F9}(x) = x² + a · x${vz7(p*n)} hat eine Nullstelle bei x = ${P}. Bestimme a.`,a,"",`${F9}(${P}) = 0 → ${p*p} + ${Pk} · a${vz7(p*n)} = 0 → ${m_(p)}a = ${m_(-p*p-p*n)} | : ${Pk} → a = ${m_(a)}.`);}
+  if(typ===3){if(lv===0||Math.random()<.4){const c=rnd(1,8);return num(`${F9}(x) = x² − a · x + ${c} hat bei x = ${P} eine Extremstelle. Bestimme a.`,2*p,"",`${F9}′(x) = 2x − a → ${F9}′(${P}) = ${m_(2*p)} − a = 0 → a = ${m_(2*p)}.`);}
+    if(lv===1)return num(`${F9}(x) = x³ − a · x hat bei x = ${P} eine Extremstelle. Bestimme a.`,3*p*p,"",`${F9}′(x) = 3x² − a → ${F9}′(${P}) = ${3*p*p} − a = 0 → a = ${3*p*p}.`);
+    return num(`${F9}(x) = x⁴ − a · x² hat bei x = ${P} eine Extremstelle. Bestimme a.`,2*p*p,"",`${F9}′(x) = 4x³ − 2ax → ${F9}′(${P}) = ${m_(4*p**3)} − ${p<0?"("+m_(2*p)+")":2*p} · a = 0 → a = ${2*p*p}.`);}
+  if(typ===4){const s=lv===0?1:pick([1,2]),c=rnd(1,9);return num(`${F9}(x) = ${s===1?"":s}x³ − a · x² + ${c} hat bei x = ${P} eine Wendestelle. Bestimme a.`,3*s*p,"",`${F9}″(x) = ${6*s}x − 2a → ${F9}″(${P}) = ${m_(6*s*p)} − 2a = 0 → a = ${m_(3*s*p)}.`);}
+  if(typ===5){const a=pick([-3,-2,-1,1,2,3,4]),m=3*p*p-2*a*p;return num(`${F9}(x) = x³ − a · x² hat an der Stelle ${P} den Anstieg ${m_(m)}. Bestimme a.`,a,"",`${F9}′(x) = 3x² − 2ax → ${F9}′(${P}) = ${3*p*p} − ${p<0?"("+m_(2*p)+")":2*p} · a = ${m_(m)} → a = ${m_(a)}.`);}
+  if(typ===6){const k=rnd(0,lv===0?1:3);
+    if(k===0){const h=rnd(1,5),L=3*h;return num(`🦊 Der Livestream des Fuchses dauert a Stunden: Z<sub>a</sub>(t) = t · (t − a)² (t in h, Z in Hundert Zuschauern). Die meisten Zuschauer sind nach a : 3 Stunden da. Wie lang ist der Stream, wenn das nach ${h} h der Fall ist?`,L,"h",`a : 3 = ${h} | · 3 → a = ${L}. Kontrolle: Z′(${h}) = 3 · ${h}² − 4 · ${L} · ${h} + ${L}² = 0 ✔.`);}
+    if(k===1){const Pz=pick([5,8,10,12.5,20]),N=pick([400,500,600]),a=rund(N/(2*Pz));return num(`Schulkonzert: Einnahmen U<sub>a</sub>(p) = p · (${N} − a · p) (p: Eintritt in €). Am meisten nimmt die Schule bei ${m_(Pz)} € ein. Bestimme a.`,a,"",`U<sub>a</sub>′(p) = ${N} − 2ap → U<sub>a</sub>′(${m_(Pz)}) = ${N} − ${m_(2*Pz)}a = 0 → a = ${m_(a)}. Pro 1 € mehr Eintritt kommen ${m_(a)} Besucher weniger.`);}
+    if(k===2){const L=pick([2,3,4]),w=pick([20,30,35,40]),t=Math.tan(w*Math.PI/180),a=Math.round(t/(2*L)*1000)/1000,o=num(`Skater-Rampe: r<sub>a</sub>(x) = a · x² (0 ≤ x ≤ ${L}; in m). Am Ende soll der Absprungwinkel ${w}° betragen. Bestimme a (3 Nachkommastellen).`,a,"",`r<sub>a</sub>′(x) = 2ax → r<sub>a</sub>′(${L}) = ${2*L}a = tan(${w}°) ≈ ${m_(Math.round(t*1000)/1000)} → a ≈ ${m_(a)}.`);o.tol=0.0011;return o;}
+    const h=pick([2,2.5,3,4,5]),y=rund(2+h/2),a=rund(1/(2*h));return num(`🏀 Der Fuchs wirft: h<sub>a</sub>(x) = 2 + x − a · x² (x, h in m). Der Ball ist ${m_(h)} m vor ihm am höchsten. Wie hoch fliegt er?`,y,"m",`h<sub>a</sub>′(${m_(h)}) = 1 − 2a · ${m_(h)} = 0 → a = ${m_(a).length>6?"1 : "+m_(2*h):m_(a)}. h<sub>a</sub>(${m_(h)}) = 2 + ${m_(h)} − a · ${m_(rund(h*h))} = ${m_(y)}.`);}
+  return stimmt9();}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
