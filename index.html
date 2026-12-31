@@ -257,7 +257,11 @@ const LEVELS=[
   {nr:12,name:"Extremwertprobleme II",spiele:[
     {id:"12a",nr:"12-1",name:"Verpackungen",gen:g12a},
     {id:"12b",nr:"12-2",name:"Gewinn, Abstand, Fläche",gen:g12b},
-    {id:"12c",nr:"12-3",name:"Ergebnis prüfen",gen:g12c}]}];
+    {id:"12c",nr:"12-3",name:"Ergebnis prüfen",gen:g12c}]},
+  {nr:13,name:"Wachstum und Zerfall",spiele:[
+    {id:"13a",nr:"13-1",name:"ln und Modell",gen:g13a},
+    {id:"13b",nr:"13-2",name:"Geschwindigkeit, Verdoppeln, Halbieren",gen:g13b},
+    {id:"13c",nr:"13-3",name:"Modelle anwenden",gen:g13c}]}];
 const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
@@ -396,7 +400,7 @@ function parseTerm(src){
   let i=0;const pk=()=>s[i];
   function expr(){let v=term();while(pk()==="+"||pk()==="-"){const op=s[i++],r=term(),l=v;v=op==="+"?x=>l(x)+r(x):x=>l(x)-r(x);}return v;}
   function term(){let v=fac();for(;;){const c=pk();if(c==="*"||c==="/"){i++;const r=fac(),l=v;v=c==="*"?x=>l(x)*r(x):x=>l(x)/r(x);}
-    else if(c&&/[0-9.xeπ(√∛]/.test(c)){const r=fac(),l=v;v=x=>l(x)*r(x);}else break;}return v;}
+    else if(c&&/[0-9.xeπ(√∛l]/.test(c)){const r=fac(),l=v;v=x=>l(x)*r(x);}else break;}return v;}
   function fac(){if(pk()==="-"){i++;const f=fac();return x=>-f(x);}if(pk()==="+"){i++;return fac();}
     const b=bas();if(pk()==="^"){i++;const e=fac();return x=>Math.pow(b(x),e(x));}return b;}
   function bas(){const c=pk();
@@ -406,6 +410,7 @@ function parseTerm(src){
     if(c==="x"){i++;return x=>x;}
     if(c==="e"){i++;return()=>Math.E;}
     if(c==="π"){i++;return()=>Math.PI;}
+    if(c==="l"&&s[i+1]==="n"){i+=2;const a=bas2();return x=>Math.log(a(x));}
     const m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(m){i+=m[0].length;const n=+m[0];return()=>n;}throw 0;}
   function bas2(){const b=bas();if(pk()==="^"){i++;const e=fac();return x=>Math.pow(b(x),e(x));}return b;}
   if(!s)throw 0;const f=expr();if(i<s.length)throw 0;return f;}
@@ -1539,6 +1544,98 @@ function g12c(lv,idx){const typ=[0,2,5,1,3,6,4,7,8,9][(idx||0)%10];
     const q=pick(lv===0?[4,9,16,25]:[2.89,1.44,6.25,2.25,5.76]);return num(`Trick ohne CAS: q(x) = d(x)² hat den kleinsten Wert ${m_(q)}. Wie groß ist der kleinste <b>Abstand</b>?`,rund(Math.sqrt(q)),"LE",`Am Ende die Wurzel ziehen: d = √${m_(q)} = ${m_(rund(Math.sqrt(q)))}`);}
   if(typ===8){const F=[["Dose mit 330 ml: „π · r² · h = 0,33, r in cm“","Die Einheiten passen nicht zusammen."],["Becher ohne Deckel: „A = 2π · r² + 2π · r · h“","Es wurde ein Deckel mitgerechnet."],["U(x) = 20x, K(x) = x² + 5: „G(x) = 20x − x² + 5“","Die Klammer um die Kosten fehlt."],["d(x) = √q(x), kleinster Wert q = 9: „Der Weg ist 9 LE lang.“","Die Wurzel wurde vergessen."],["Tiefpunkt bei r = 5, D = (0; 4]: „Der beste Radius ist 5 cm.“","Die Extremstelle liegt nicht in D."],["„Am besten sind 48,6 Kinokarten.“","Es gibt nur ganze Stücke."],[`f(r) = ${fr(500,"r")}: „f′(r) = ${fr(500,"r²")}“`,"Das Minus beim Ableiten fehlt."]],f=pick(F);return mc(`Der Fuchs notiert: ${f[0]}<br>Was ist falsch?`,null,f[1],shuffle(F.map(v=>v[1])),`${f[1]} Prüfe immer Einheiten, Flächen, Klammern, Definitionsbereich und ob das Ergebnis sinnvoll ist`);}
   return stimmt12();}
+
+/* ================= Aufgaben: Wachstum und Zerfall (Level 13) ================= */
+/* Term mit t und ln eingeben */
+function termT(q,svg,name,v,soll,loes,ex){const um=t=>String(t).replace(/^.*=/,"").replace(new RegExp(v,"gi"),"x");
+  return{q,svg,form:`<div class="termzeile"><span class="tl">${name} =</span><input class="fx term" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>${tasten().replace('data-ins="x">x<',`data-ins="${v}">${v}<`).replace('data-ins="√">√<','data-ins="ln(">ln<')}<p class="klein" style="font-size:.95rem;color:#444;margin:0">Klammer um den Exponenten setzen: e^(…)</p>`,
+    check:x=>[gleich(um(x[0]),soll,true)],loes,ex,kat:q+loes,tipp:x=>{try{parseTerm(um(x[0]));return/\^[−-]?[\d,.]+[a-z]/i.test(x[0])?"Setze den ganzen Exponenten in Klammern.":"";}catch(e){return"Die Eingabe ist nicht lesbar – prüfe Klammern und Zeichen.";}}};}
+const T13=(o,t)=>{o._t=t;return o;};
+const zt13=(x,n,u,ex,svg,q,t)=>{const p=10**n,o=num(q,Math.round(x*p)/p,u,ex,svg);o.tol=1.01/p;return T13(o,{x,n,...t});};   /* gerundete Zahl, 1 Einheit der letzten Stelle Spielraum */
+const rd=(x,n)=>m_(Math.round(x*10**n)/10**n);
+const E13=(k,v)=>`e<sup>${k===1?"":m_(k)}${v||"t"}</sup>`;
+const TH="T<sub style=\"font-size:.72em\">1/2</sub>",TV="T<sub>2</sub>";
+const F13=(a,k,c)=>`${c?m_(c)+" + ":""}${m_(a)} · ${E13(k)}`;
+const LN13=t=>`ln(${t})`;
+const nk=n=>n===1?"eine Nachkommastelle":n===2?"zwei Nachkommastellen":n===4?"vier Nachkommastellen":"ganze Zahl";
+const AUF13=[["🎬","Ein Clip hat","Aufrufe","Stunden","Stunde"],["📱","Ein Kanal hat","Follower","Wochen","Woche"],["🎙️","Ein Podcast hat","Hörer","Wochen","Woche"],["🦠","In einer Schale sind","Bakterien","Stunden","Stunde"],["🎮","Ein Online-Spiel hat","Spieler","Tage","Tag"],["🦊","Der Fuchs-Blog hat","Leser","Monate","Monat"]];
+const AB13=[["🥤","Im Blut sind","mg Koffein","Stunden","Stunde"],["💊","Im Körper sind","mg Wirkstoff","Stunden","Stunde"],["🛴","Ein E-Scooter kostet","€","Jahre","Jahr"],["🎧","Ein Kopfhörer kostet","€","Jahre","Jahr"],["☢️","Eine Probe enthält","mg Jod","Tage","Tag"]];
+const dat13=z=>({Stunden:"Stunden",Wochen:"Wochen",Tage:"Tagen",Monate:"Monaten",Jahre:"Jahren"}[z]);
+function sit13(lv,auf){auf=auf===undefined?Math.random()<.55:auf;const C=pick(auf?AUF13:AB13);
+  const a=auf?pick(lv===0?[100,200,500,1000]:[120,150,240,300,450,800,1200]):pick(lv===0?[80,100,200,400]:[60,120,160,240,350,600]);
+  const k=auf?pick(lv===0?[.1,.2,.3,.5]:[.08,.12,.15,.25,.35,.0693]):pick(lv===0?[-.1,-.2,-.3]:[-.05,-.12,-.15,-.25,-.08]);
+  return{auf,a,k,ic:C[0],satz:C[1],n:C[2],z:C[3],zd:dat13(C[3]),z1:C[4],f:t=>a*Math.exp(k*t),fx:F13(a,k),txt:`${C[0]} f(t) = ${F13(a,k)} beschreibt den Bestand (t in ${dat13(C[3])}, f(t) in ${C[2]}).`};}
+/* zwei Messwerte mit glattem Faktor */
+function mess13(lv,auf){auf=auf===undefined?Math.random()<.55:auf;const C=pick(auf?AUF13:AB13),q=pick(auf?(lv===0?[1.5,2,2.5,3]:[1.2,1.25,1.4,1.6,1.75,2.4]):(lv===0?[.5,.8,.6]:[.7,.75,.9,.85,.4])),a=pick(auf?[200,400,500,800,1000]:[200,400,600,800]),t1=rnd(2,lv===0?5:9),b=rund(a*q);
+  return{auf,a,b,q,t1,k:Math.log(q)/t1,ic:C[0],n:C[2],z:C[3],zd:dat13(C[3]),z1:C[4],satz:`${C[0]} ${C[1]} am Anfang ${a} ${C[2]}, nach ${t1} ${dat13(C[3])} ${b} ${C[2]}.`};}
+const kWeg=m=>`${m.a} · e<sup>${m.t1}k</sup> = ${m.b} | : ${m.a} → e<sup>${m.t1}k</sup> = ${m_(m.q)} | ln → ${m.t1}k = ln(${m_(m.q)}) | : ${m.t1} → k ≈ ${rd(m.k,4)}`;
+const STIMMT13=[["ln(1) = 0","stimmt"],["ln(e) = 1","stimmt"],["ln(0) = 1","stimmt nicht"],["ln ist der Logarithmus zur Basis e.","stimmt"],["ln(5) ist die Lösung von e<sup>x</sup> = 5","stimmt"],["Bei 3 · e<sup>x</sup> = 12 bildet man am besten zuerst ln.","stimmt nicht"],["Bei k &lt; 0 liegt ein Zerfall vor.","stimmt"],["Der Anfangswert ist f(0).","stimmt"],["Bei exponentiellem Wachstum kommt in jeder Stunde gleich viel dazu.","stimmt nicht"],["Bei exponentiellem Wachstum gilt f′(t) = k · f(t).","stimmt"],["Die Verdopplungszeit hängt vom Anfangswert ab.","stimmt nicht"],["Die Halbwertszeit ist immer gleich lang.","stimmt"],["Nach zwei Halbwertszeiten ist nichts mehr da.","stimmt nicht"],["Die Ableitung gibt die Geschwindigkeit in einem Moment an.","stimmt"],["Die mittlere Änderungsrate ist der Durchschnitt in einem Zeitraum.","stimmt"],["Heißer Tee kühlt ohne Kühlschrank bis auf 0 °C ab.","stimmt nicht"],["Exponentielles Wachstum passt meist nur für eine begrenzte Zeit.","stimmt"]];
+const stimmt13=()=>{const s=pick(STIMMT13);return mc(`Stimmt das? <b>${s[0]}</b>`,null,s[1],["stimmt","stimmt nicht"],`f(t) = a · ${E13(1,"k · t")} mit a = f(0) ; ln(1) = 0, ln(e) = 1, ln(0) gibt es nicht ; f′(t) = k · f(t) ; ${TV} und ${TH} hängen nur von k ab ; jedes Modell gilt nur für einen passenden Zeitraum`);};
+
+/* 13-1 ln und Modell aufstellen */
+function g13a(lv,idx){const typ=[1,0,5,2,3,7,6,4,8,9][(idx||0)%10];
+  if(typ===0){const a=lv===0?1:pick([2,3,4,5,10,20]),k=lv===0?1:pick([.2,.5,.4,2,-.1,-.5]),c=lv===2?pick([5,10,20]):0,q=k<0?pick([.2,.4,.5,.3]):lv===0?rnd(2,20):pick([1.5,3,6,7,9]),b=rund(a*q+c),x=Math.log(q)/k;
+    return zt13(x,2,"",`${c?`${b} − ${c} = ${m_(rund(a*q))} → `:""}${a>1?`: ${a} → `:""}${E13(k,"x")} = ${m_(q)} | ln → ${k===1?"":m_(k)}x = ln(${m_(q)})${k===1?"":` | : ${k<0?`(${m_(k)})`:m_(k)}`} → x ≈ ${rd(x,2)}`,null,`Löse die Gleichung ${c?c+" + ":""}${a>1?a+" · ":""}${E13(k,"x")} = ${m_(b)} (${nk(2)})`,{gl:[a,k,c,b]});}
+  if(typ===1){const n=rnd(2,9),b=rnd(2,30),L=[[`ln(e<sup>${n}</sup>)`,n,`„e hoch wie viel ergibt e<sup>${n}</sup>?“ → ${n}`],["ln(1)",0,"e⁰ = 1 → ln(1) = 0"],["ln(e)",1,"e¹ = e → ln(e) = 1"],[`e<sup>ln(${b})</sup>`,b,`ln macht „e hoch“ rückgängig und umgekehrt → ${b}`],[`ln(e<sup>−${n}</sup>)`,-n,`„e hoch wie viel?“ → −${n}`],[`ln(√e)`,.5,"√e = e<sup>0,5</sup> → 0,5"],[`${n} · ln(e)`,n,`ln(e) = 1 → ${n} · 1 = ${n}`],[`ln(e<sup>${n}</sup>) + ln(1)`,n,`${n} + 0 = ${n}`]],s=lv===0?pick(L.slice(0,4)):pick(L);
+    return T13(num(`Ohne Taschenrechner: ${s[0]} = …`,s[1],"",s[2]),{ln:1});}
+  if(typ===2){const s=sit13(lv),k=rnd(0,2);if(k===0)return num(`${s.txt} Wie groß ist der Anfangswert?`,s.a,s.n,`t = 0 → e⁰ = 1 → f(0) = ${s.a}`);
+    if(k===1)return mc(`Ist f(t) = ${s.fx} ein Wachstum oder ein Zerfall?`,null,s.auf?"Wachstum, weil k positiv ist":"Zerfall, weil k negativ ist",["Wachstum, weil k positiv ist","Zerfall, weil k negativ ist","Wachstum, weil a positiv ist","Zerfall, weil a kleiner als 1000 ist"],`k = ${m_(s.k)} ${s.auf?"&gt; 0 → Wachstum":"&lt; 0 → Zerfall"} ; a = ${s.a} ist der Anfangswert`);
+    return mc(`${s.ic} f(t) = ${s.fx}. Was bedeutet die Zahl ${s.a}?`,null,`Bestand am Anfang`,["Bestand nach einer "+(s.z1==="Tag"||s.z1==="Monat"||s.z1==="Jahr"?"Weile":s.z1),"Wachstumskonstante","Verdopplungszeit"],`f(0) = ${s.a} · e⁰ = ${s.a} → Anfangswert`);}
+  if(typ===3){const m=mess13(lv);return zt13(m.k,4,"",kWeg(m),null,`${m.satz} Es gilt f(t) = a · ${E13(1,"k · t")} mit t in ${m.zd}. Berechne k (${nk(4)}).`,{mess:1});}
+  if(typ===4){const m=mess13(lv);return T13(felder8(`${m.satz} Stelle das Modell f(t) = a · ${E13(1,"k · t")} auf (t in ${m.zd}, k mit vier Nachkommastellen).`,["a =","k ="],[m.a,+m.k.toFixed(4)],`a = f(0) = ${m.a} ; ${kWeg(m)}`,`a = ${m.a} ; k ≈ ${rd(m.k,4)}`,.000101),{mess:1});}
+  if(typ===5){const a=rnd(2,9),q=rnd(2,9),k=pick([.2,.3,.5,.4]),c=lv===2?rnd(2,20):0;
+    return mc(`${c?c+" + ":""}${a} · ${E13(k,"x")} = ${a*q+c}<br>Was ist der beste erste Schritt?`,null,c?`auf beiden Seiten − ${c}`:`auf beiden Seiten : ${a}`,[`auf beiden Seiten ln bilden`,`auf beiden Seiten : ${m_(k)}`,c?`auf beiden Seiten : ${a}`:`auf beiden Seiten − ${a}`],`Zuerst muss der e-Term allein stehen → ${c?`− ${c}, dann : ${a}`:`: ${a}`}, danach ln`);}
+  if(typ===6){const a=pick([2,4,5,10]),q=pick([3,5,7,9]),k=pick([2,3,4,.5]),b=a*q;
+    if(lv===0||Math.random()<.4)return mc(`${a} · ${E13(k,"x")} = ${b}<br>Welche exakte Lösung ist richtig?`,null,`x = ${fr(`ln(${q})`,m_(k))}`,[`x = ${fr(`ln(${b})`,m_(k))}`,`x = ln(${q}) · ${m_(k)}`,`x = ${fr(m_(k),`ln(${q})`)}`],`: ${a} → ${E13(k,"x")} = ${q} | ln → ${m_(k)}x = ln(${q}) | : ${m_(k)}`);
+    return T13(termT(`Gib die exakte Lösung mit ln an: ${a} · ${E13(k,"x")} = ${b}`,null,"x","x",()=>Math.log(q)/k,`x = ${fr(`ln(${q})`,m_(k))}`,`: ${a} → ${E13(k,"x")} = ${q} | ln → ${m_(k)}x = ln(${q}) | : ${m_(k)}`),{term:`ln(${q})/${k}`,gl:[a,k,0,b]});}
+  if(typ===7){const s=sit13(lv);if(lv<2)return T13(termT(`${s.ic} Anfangswert: ${s.a} ${s.n}, Wachstumskonstante: k = ${m_(s.k)}<br>Gib die Funktion an.`,null,"f(t)","t",s.f,`f(t) = ${s.fx}`,`f(t) = a · ${E13(1,"k · t")} → a und k einsetzen`),{term:`${s.a}*e^(${s.k}*t)`});
+    const q=pick([2,3,4]),m=pick([5,8,10]);return T13(termT(`${s.ic} Am Anfang sind es ${s.a} ${s.n}. Nach ${m} ${s.zd} ist es ${["","","doppelt","dreimal","viermal"][q]} so viel. Gib f(t) mit exaktem k an (mit ln).`,null,"f(t)","t",t=>s.a*Math.exp(Math.log(q)/m*t),`f(t) = ${s.a} · e<sup>${fr(`ln(${q})`,m)} · t</sup>`,`e<sup>${m}k</sup> = ${q} → k = ${fr(`ln(${q})`,m)}`),{term:`${s.a}*e^(ln(${q})/${m}*t)`});}
+  if(typ===8){const s=sit13(lv),t=rnd(2,lv===0?6:15),n=s.auf?0:1,o=zt13(s.f(t),n,s.n,`f(${t}) = ${s.a} · e<sup>${m_(s.k)} · ${t}</sup> ≈ ${rd(s.f(t),n)}`,null,`${s.txt} Wie groß ist der Bestand nach ${t} ${s.zd}? (${n?nk(1):"auf Ganze runden"})`,{fn:[s.a,s.k],t});return o;}
+  return stimmt13();}
+
+/* 13-2 Geschwindigkeit, Verdopplungs- und Halbwertszeit */
+function g13b(lv,idx){const typ=[0,7,1,4,3,5,2,6,8,9][(idx||0)%10];
+  if(typ===0){const s=sit13(lv),c=lv===2?pick([10,20,50]):0,A=rund(s.a*s.k);return T13(termT(`Bilde die Ableitung von f(t) = ${F13(s.a,s.k,c)}`,null,"f′(t)","t",t=>s.a*s.k*Math.exp(s.k*t),`f′(t) = ${F13(A,s.k)}`,`Kettenregel: k kommt als Faktor nach vorn → ${s.a} · ${s.k<0?`(${m_(s.k)})`:m_(s.k)} = ${m_(A)}${c?` ; die ${c} fällt weg`:""}`),{term:`${A}*e^(${s.k}*t)`,fn:[s.a,s.k,c],abl:1});}
+  if(typ===1){const s=sit13(lv),t=lv===0?pick([0,0,2,4]):rnd(2,10),v=s.a*s.k*Math.exp(s.k*t);return zt13(v,1,`${s.n} pro ${s.z1}`,`f′(t) = ${F13(rund(s.a*s.k),s.k)} → f′(${t}) ≈ ${rd(v,1)}${s.auf?"":" ; das Minus zeigt: Der Bestand nimmt ab"}`,null,`${s.txt} Berechne die Änderungsgeschwindigkeit f′(${t}) (${nk(1)}).`,{fn:[s.a,s.k],t,abl:1});}
+  if(typ===2){const auf=Math.random()<.5,C=pick(auf?AUF13:AB13),t=rnd(2,9),v=rnd(3,60)*(auf?1:-1),zd=dat13(C[3]);
+    return mc(`${C[0]} f(t) ist der Bestand (in ${C[2]}, t in ${zd}). Es gilt f′(${t}) = ${m_(v)}<br>Was bedeutet das?`,null,`Nach ${t} ${zd} ${auf?"wächst":"sinkt"} der Bestand um ${Math.abs(v)} ${C[2]} pro ${C[4]}.`,[`Nach ${t} ${zd} sind es ${Math.abs(v)} ${C[2]}.`,`In den ersten ${t} ${zd} kamen im Durchschnitt ${Math.abs(v)} ${C[2]} pro ${C[4]} dazu.`,`Nach ${t} ${zd} ${auf?"sinkt":"wächst"} der Bestand um ${Math.abs(v)} ${C[2]} pro ${C[4]}.`],`Die Ableitung ist die Geschwindigkeit in diesem Moment. ${auf?"Positiv: Wachstum":"Negativ: Abnahme"}`);}
+  if(typ===3){if(lv===0||Math.random()<.4){const auf=Math.random()<.6,C=pick(auf?AUF13:AB13),t1=lv===0?0:rnd(1,3),d=rnd(2,6),m=rnd(5,40)*(auf?1:-1),a=auf?rnd(10,40)*10:-m*d+rnd(3,20)*10,b=a+m*d,zd=dat13(C[3]);
+      return T13(num(`${C[0]} ${t1?`Nach ${t1} ${zd}`:"Am Anfang"} sind es ${a} ${C[2]}, nach ${t1+d} ${zd} sind es ${b} ${C[2]}. Berechne die mittlere Änderungsrate.`,m,`${C[2]} pro ${C[4]}`,`${fr(`${b} − ${a}`,`${t1+d} − ${t1}`)} = ${fr(m_(b-a),d)} = ${m_(m)}`),{mitt:[t1,a,t1+d,b]});}
+    const s=sit13(lv),d=rnd(3,8),v=(s.f(d)-s.a)/d;return zt13(v,1,`${s.n} pro ${s.z1}`,`${fr(`f(${d}) − f(0)`,`${d} − 0`)} ≈ ${fr(`${rd(s.f(d),1)} − ${s.a}`,d)} ≈ ${rd(v,1)}`,null,`${s.txt} Berechne die mittlere Änderungsrate von t = 0 bis t = ${d} (${nk(1)}).`,{fn:[s.a,s.k],mi:d});}
+  if(typ===4||typ===5){const s=sit13(lv,typ===4),x=Math.log(2)/Math.abs(s.k),W=typ===4?["Verdopplungszeit",TV,`${TV} = ${fr("ln(2)","k")}`]:["Halbwertszeit",TH,`${TH} = −${fr("ln(2)","k")}`];
+    if(lv===2&&Math.random()<.4){const n=typ===4?pick([3,5,10]):pick([.1,.25,.2]),y=Math.log(n)/s.k;return zt13(y,1,s.z,`${s.a} · ${E13(s.k)} = ${m_(rund(s.a*n))} | : ${s.a} → ${E13(s.k)} = ${m_(n)} | ln → ${m_(s.k)}t = ln(${m_(n)}) → t ≈ ${rd(y,1)}`,null,`${s.txt} Nach wie vielen ${s.zd} ist der Bestand auf ${n>1?`das ${n===10?"Zehn":n===5?"Fünf":"Drei"}fache gestiegen`:`${m_(n*100)} % des Anfangswerts gesunken`}? (${nk(1)})`,{fn:[s.a,s.k],ziel:s.a*n});}
+    return zt13(x,1,s.z,`${W[2]} = ${typ===5?"−":""}${fr("ln(2)",m_(s.k))} ≈ ${rd(x,1)}`,null,`${s.txt} Berechne die ${W[0]} ${W[1]} (${nk(1)}).`,{fn:[s.a,s.k],ziel:typ===4?2*s.a:s.a/2});}
+  if(typ===6){const auf=Math.random()<.5,T=pick(lv===0?[2,4,5,10]:[3,6,7,8,12,14]),C=pick(auf?AUF13:AB13),k=(auf?1:-1)*Math.log(2)/T;
+    if(lv===0&&Math.random()<.4)return mc(`${C[0]} Die ${auf?"Verdopplungszeit":"Halbwertszeit"} beträgt ${T} ${C[3]}. Wie berechnet man k?`,null,`k = ${auf?"":"−"}${fr("ln(2)",T)}`,[`k = ${auf?"−":""}${fr("ln(2)",T)}`,`k = ${fr(T,"ln(2)")}`,`k = ${T} · ln(2)`],`${auf?TV:TH} = ${auf?"":"−"}${fr("ln(2)","k")} → nach k umstellen${auf?"":" ; beim Zerfall ist k negativ"}`);
+    return zt13(k,4,"",`k = ${auf?"":"−"}${fr("ln(2)",T)} ≈ ${rd(k,4)}${auf?"":" ; beim Zerfall ist k negativ"}`,null,`${C[0]} Die ${auf?"Verdopplungszeit":"Halbwertszeit"} beträgt ${T} ${C[3]}. Berechne k (${nk(4)}).`,{T:auf?T:-T});}
+  if(typ===7){const auf=Math.random()<.5,C=pick(auf?AUF13:AB13),T=rnd(2,8),n=rnd(2,lv===0?3:4),a=auf?rnd(1,9)*(lv===0?100:50):pick([80,160,240,320,400,480]),x=auf?a*2**n:a/2**n,zd=dat13(C[3]);
+    if(lv>0&&Math.random()<.5)return T13(num(`Ohne Taschenrechner: ${C[0]} Am Anfang sind es ${a} ${C[2]}. Die ${auf?"Verdopplungszeit":"Halbwertszeit"} beträgt ${T} ${C[3]}. Nach welcher Zeit sind es ${x} ${C[2]}?`,n*T,C[3],`${Array.from({length:n+1},(_,i)=>auf?a*2**i:a/2**i).join(" → ")} : ${n}-mal ${auf?"verdoppelt":"halbiert"} → ${n} · ${T} = ${n*T}`),{kopf:[a,auf?2:.5,T,x]});
+    return T13(num(`Ohne Taschenrechner: ${C[0]} Am Anfang sind es ${a} ${C[2]}. Die ${auf?"Verdopplungszeit":"Halbwertszeit"} beträgt ${T} ${C[3]}. Wie groß ist der Bestand nach ${n*T} ${zd}?`,x,C[2],`${n*T} : ${T} = ${n}, also ${n}-mal ${auf?"verdoppeln":"halbieren"}: ${Array.from({length:n+1},(_,i)=>auf?a*2**i:a/2**i).join(" → ")}`),{kopf2:[a,auf?2:.5,T,n*T]});}
+  if(typ===8){const C=pick(AUF13),t=rnd(3,9),zd=dat13(C[3]),M="Ableitung an einer Stelle",D="mittlere Änderungsrate",B="Funktionswert",Z="Gleichung f(t) = … lösen";
+    const L=[[`Wie schnell wächst der Bestand genau nach ${t} ${zd}?`,M],[`Wie viele ${C[2]} kamen in den ersten ${t} ${zd} im Durchschnitt pro ${C[4]} dazu?`,D],[`Wie groß ist der Bestand nach ${t} ${zd}?`,B],[`Wann sind es ${rnd(2,9)}000 ${C[2]}?`,Z]],s=pick(L);
+    return mc(`${C[0]} ${s[0]}<br>Was muss man berechnen?`,null,s[1],[M,D,B,Z],`Moment → Ableitung ; Zeitraum → mittlere Änderungsrate ; Bestand → f(t) ; Zeitpunkt gesucht → Gleichung lösen`);}
+  return stimmt13();}
+
+/* 13-3 Modelle anwenden und bewerten */
+const KUEHL=[["☕","Kakao"],["🍵","Tee"],["🍲","Suppe"],["🍕","Pizza"],["🥧","Apfelkuchen"]];
+function kuehl13(lv){const U=pick(lv===0?[20]:[18,20,22,5]),D=pick(lv===0?[50,60,70]:[45,55,64,72]),k=pick(lv===0?[.05,.1]:[.04,.06,.08,.03]),C=pick(KUEHL);return{U,D,k,ic:C[0],n:C[1],f:t=>U+D*Math.exp(-k*t),txt:`${C[0]} ${C[1]} kühlt ab: T(t) = ${F13(D,-k,U)} (t in min, T in °C).`};}
+const KRIT13=[["Ein Clip bekommt immer neue Aufrufe nach demselben e-Modell.","Irgendwann hat fast jeder den Clip gesehen."],["Bakterien vermehren sich in der Schale immer weiter.","Platz und Nahrung reichen nicht ewig."],["Der Wert eines E-Scooters sinkt gleichmäßig nach dem e-Modell.","Ein Unfall oder ein kaputter Akku ändert den Wert plötzlich."],["Die Zimmertemperatur bleibt beim Abkühlen gleich.","Jemand öffnet das Fenster."],["Koffein wird bei allen gleich schnell abgebaut.","Jeder Körper arbeitet verschieden schnell."],["Die Fuchspopulation wächst jedes Jahr mit demselben k.","Im Revier gibt es nicht genug Futter für alle."]];
+const FEHL13=[["200 · e<sup>3k</sup> = 500 → ln(200) · 3k = ln(500)","Es wurde nicht zuerst durch 200 dividiert."],["Halbwertszeit 5 h → k = 0,1386","Beim Zerfall muss k negativ sein."],["f(t) = 80 · e<sup>0,2t</sup> → f′(t) = 80 · e<sup>0,2t</sup>","Der Faktor k aus der Kettenregel fehlt."],["f(t) = 20 + 60 · e<sup>−0,1t</sup> → f(0) = 60","Die 20 wurde vergessen."],["f(t) = 50 · e<sup>0,3t</sup> → f(0) = 0","e⁰ ist 1 und nicht 0."],["Nach 2 Halbwertszeiten ist alles weg.","Es bleibt noch ein Viertel übrig."]];
+let G13=0;
+function g13c(lv,idx){const typ=[0,4,1,5,2,3,8,7,6,9][(idx||0)%10];
+  if(typ===0){const s=kuehl13(lv);if(lv===0||Math.random()<.3)return T13(num(`${s.txt} Wie heiß ist es am Anfang?`,s.U+s.D,"°C",`T(0) = ${s.U} + ${s.D} · e⁰ = ${s.U} + ${s.D} = ${s.U+s.D}`),{ku:[s.U,s.D,s.k],t:0});const t=rnd(5,30);return zt13(s.f(t),0,"°C",`T(${t}) = ${s.U} + ${s.D} · e<sup>−${m_(s.k)} · ${t}</sup> ≈ ${rd(s.f(t),0)}`,null,`${s.txt} Wie heiß ist es nach ${t} Minuten? (auf Ganze runden)`,{ku:[s.U,s.D,s.k],t});}
+  if(typ===1){const s=kuehl13(lv);if(Math.random()<.5)return num(`${s.txt} Welchem Wert nähert sich die Temperatur für t → ∞?`,s.U,"°C",`${E13(-s.k)} geht gegen 0 → lim<sub>t→∞</sub> T(t) = ${s.U} (Temperatur der Umgebung)`);
+    return mc(`${s.txt} Was bedeutet die Zahl ${s.U}?`,null,"Temperatur der Umgebung",["Temperatur am Anfang","Temperatur nach einer Minute","Zeit bis zum Abkühlen"],`Für t → ∞ geht ${E13(-s.k)} gegen 0 → übrig bleibt ${s.U} °C`);}
+  if(typ===2){if(lv>0&&Math.random()<.35){const p=pick([950,900,850,750,700,600,500]),h=Math.log(p/1013)/-.125;return zt13(h,1,"km",`e<sup>−0,125h</sup> = ${fr(p,1013)} | ln → −0,125h = ln(${fr(p,1013)}) | : (−0,125) → h ≈ ${rd(h,1)}`,null,`🏔️ Der Luftdruck in der Höhe h (in km) ist p(h) = 1013 · e<sup>−0,125h</sup> (in hPa). In welcher Höhe sind es ${p} hPa? (${nk(1)})`,{luft:p});}
+    const s=kuehl13(lv);let z;do{z=pick([40,45,50,55,60,30,35]);}while(z>=s.U+s.D-3||z<=s.U+3);const t=Math.log((z-s.U)/s.D)/-s.k;return zt13(t,1,"min",`− ${s.U} → ${s.D} · ${E13(-s.k)} = ${z-s.U} | : ${s.D} → ${E13(-s.k)} = ${fr(z-s.U,s.D)} | ln → −${m_(s.k)}t = ln(${fr(z-s.U,s.D)}) → t ≈ ${rd(t,1)}`,null,`${s.txt} Wann sind es ${z} °C? (${nk(1)})`,{ku:[s.U,s.D,s.k],z});}
+  if(typ===3){const s=kuehl13(lv),t=lv===0?0:pick([0,5,10,15]),v=-s.D*s.k*Math.exp(-s.k*t);return zt13(v,2,"°C pro min",`T′(t) = ${m_(rund(-s.D*s.k))} · ${E13(-s.k)} → T′(${t}) ≈ ${rd(v,2)} ; Minus bedeutet: Es wird kälter`,null,`${s.txt} Wie schnell ändert sich die Temperatur bei t = ${t}? Berechne T′(${t}) (${nk(2)}, Vorzeichen beachten).`,{ku:[s.U,s.D,s.k],t,abl:1});}
+  if(typ===4){const M=[[x=>.9*Math.exp(.35*x),"exponentielles Wachstum"],[x=>8*Math.exp(-.45*x),"exponentieller Zerfall gegen 0"],[x=>2+6*Math.exp(-.6*x),"Abkühlung bis zur Umgebungstemperatur"],[x=>8/(1+14*Math.exp(-1.1*x)),"Wachstum mit Obergrenze"]],C=[["Ein Clip geht in den ersten Stunden viral."],["Koffein wird im Körper abgebaut."],["Heißer Tee steht im Zimmer."],["Ein Gerücht verbreitet sich in der Schule, bis es alle kennen."]],k=rnd(0,3),um=lv>0&&Math.random()<.5;
+    return mc(um?`<b>${C[k][0]}</b> Welches Modell passt?`:"Was zeigt der Graph?",um?null:miniG(M[k][0],0,7,0,9,FB.f,{w:260,h:180,id:"w13"+(++G13)}),M[k][1],M.map(m=>m[1]),"Wachstum: wird immer steiler ; Zerfall: nähert sich 0 ; Abkühlung: nähert sich der Umgebungstemperatur ; mit Obergrenze: erst schnell, dann immer langsamer (S-Kurve)");}
+  if(typ===5){const m=pick(KRIT13),F=KRIT13.filter(v=>v!==m);return mc(`Annahme im Modell: <b>„${m[0]}“</b><br>Welche Kritik passt dazu?`,null,m[1],shuffle(F).map(v=>v[1]),`Annahme „${m[0]}“ → Kritik „${m[1]}“`);}
+  if(typ===6){const g=pick(lv===0?[100,200,500]:[300,400,800,1200]),p=pick(lv===0?[5,10,20]:[4,8,12,15,25]),auf=Math.random()<.5,M=rund(g*(1+(auf?p:-p)/100));return T13(num(`Gezählt wurden ${g} ${pick(["Follower","Aufrufe","Hörer","Spieler"])}, das Modell sagt ${M} voraus. Um wie viel Prozent weicht das Modell vom gezählten Wert ab?`,p,"%",`Unterschied: ${Math.abs(M-g)} ; ${fr(Math.abs(M-g),g)} = ${m_(p/100)} = ${p} %`),{abw:[g,M]});}
+  if(typ===7){const m=mess13(lv),n=lv===2?pick([2,3]):2,x=m.a*m.q**n,o=num(`${m.satz} Es ändert sich exponentiell. Wie groß ist der Bestand nach ${n*m.t1} ${m.zd}? (auf Ganze runden)`,Math.round(x),m.n,`k ≈ ${rd(m.k,4)} → f(${n*m.t1}) = ${m.a} · e<sup>${rd(m.k,4)} · ${n*m.t1}</sup> ≈ ${Math.round(x)} ; schneller: alle ${m.t1} ${m.z} mal ${m_(m.q)}`);o.tol=Math.max(1,x*.004);return T13(o,{mess:1,t2:n*m.t1});}
+  if(typ===8){const f=pick(FEHL13);return mc(`Wo steckt der Fehler?<br><b>${f[0]}</b>`,null,f[1],shuffle(FEHL13.filter(v=>v!==f)).map(v=>v[1]),`Richtig ist die Aussage: ${f[1]}`);}
+  return stimmt13();}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
